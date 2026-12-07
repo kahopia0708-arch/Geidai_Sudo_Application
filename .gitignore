@@ -106,3 +106,6 @@ InitTestScene*.unity*
 /[Aa]ssets/[Ss]ceneDependencyCache*
 .DS_Store
 /Builds_BackUpThisFolder_ButDontShipItWithYourGame
+
+# 小学生試遊フィードバック（手書きスキャン・プライバシー／リポジトリ非同梱）
+docs/project/input/小学生体験感想_*.jpg
