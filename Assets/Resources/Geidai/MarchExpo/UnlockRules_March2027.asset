@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2f120b8bdbb9462b8519818b7440b97, type: 3}
+  m_Name: UnlockRules_March2027
+  m_EditorClassIdentifier: Geidai.Common::Geidai.Common.Library.UnlockRulesCatalog
+  rules:
+  - soundId: Funny_01
+    kind: 1
+    gameKey: 
+    recordingChallengeKey: march.recording
+    requireAll: 1
+    pointsRequired: 0
+  - soundId: Bell_02
+    kind: 3
+    gameKey: 
+    recordingChallengeKey: 
+    requireAll: 1
+    pointsRequired: 2
+  - soundId: Clochette_02
+    kind: 3
+    gameKey: 
+    recordingChallengeKey: 
+    requireAll: 1
+    pointsRequired: 4
+  - soundId: Funny_01
+    kind: 3
+    gameKey: 
+    recordingChallengeKey: 
+    requireAll: 1
+    pointsRequired: 6

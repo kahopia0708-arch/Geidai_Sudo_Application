@@ -13,6 +13,9 @@ namespace Geidai.Common.Library
         /// <summary>Combined 時: true=全条件、false=いずれか（BR-UNLOCK-02）。</summary>
         public bool requireAll = true;
 
+        /// <summary><see cref="UnlockConditionKind.PointThreshold"/> 時に必要な累積ポイント。</summary>
+        public int pointsRequired;
+
         public bool IsValid => !string.IsNullOrWhiteSpace(soundId);
     }
 }

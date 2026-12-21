@@ -5,6 +5,8 @@ namespace Geidai.Common.Library
     {
         GameClear = 0,
         RecordingChallenge = 1,
-        Combined = 2
+        Combined = 2,
+        /// <summary>三月展示: 累積ポイントが threshold 以上で解放（<see cref="UnlockRule.pointsRequired"/>）。</summary>
+        PointThreshold = 3
     }
 }

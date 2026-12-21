@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Geidai.Common.Library;
 using Geidai.Common.Results;
 using Geidai.Common.Utils;
+using Geidai.Common.Config.MarchExpo;
 using Geidai.Services.Content;
 using Geidai.Services.Storage;
 
@@ -64,6 +65,46 @@ namespace Geidai.Services.Progression
             return ApplyEvent(ProgressionEvent.RecordingSaved(challengeKey, DateTime.UtcNow.ToString("o")));
         }
 
+        public Result ReconcileMarchUnlocks(IReadOnlyList<UnlockRule> marchRules, int totalPoints)
+        {
+            try
+            {
+                var catalogResult = _content.GetCuratedCatalog();
+                IReadOnlyList<CuratedSoundDefinition> defs = catalogResult.IsSuccess && catalogResult.Value != null
+                    ? catalogResult.Value.ValidItems()
+                    : Array.Empty<CuratedSoundDefinition>();
+
+                var evalBase = _cache?.Clone() ?? UnlockState.Empty();
+                var merged = UnlockState.Empty();
+                merged = CopyAchievementKeys(merged, evalBase);
+
+                var starters = MarchExpoUnlockPolicy.StarterInstrumentIds;
+                for (int i = 0; i < starters.Length; i++)
+                    merged = merged.WithUnlocked(starters[i]);
+
+                if (marchRules != null)
+                {
+                    for (int i = 0; i < marchRules.Count; i++)
+                    {
+                        var rule = marchRules[i];
+                        if (rule == null || !rule.IsValid || rule.kind == UnlockConditionKind.PointThreshold)
+                            continue;
+                        if (UnlockEvaluator.IsSatisfied(rule, evalBase))
+                            merged = merged.WithUnlocked(rule.soundId);
+                    }
+                }
+
+                merged = UnlockEvaluator.ApplyPointThresholds(merged, marchRules, defs, totalPoints);
+
+                return PersistIfChanged(merged);
+            }
+            catch (Exception e)
+            {
+                SafeLogger.Error("[Progression] ReconcileMarchUnlocks failed: " + e.Message);
+                return Result.Fail(ResultCode.Unknown, "かいじょの こうしんに しっぱいしたよ");
+            }
+        }
+
         private Result ApplyEvent(ProgressionEvent evt)
         {
             try
@@ -110,6 +151,25 @@ namespace Geidai.Services.Progression
                    && ArrayEquals(a.achievedGameKeys, b.achievedGameKeys)
                    && ArrayEquals(a.achievedRecordingKeys, b.achievedRecordingKeys)
                    && a.version == b.version;
+        }
+
+        private static UnlockState CopyAchievementKeys(UnlockState target, UnlockState source)
+        {
+            var next = target ?? UnlockState.Empty();
+            if (source == null) return next;
+            if (source.achievedGameKeys != null)
+            {
+                for (int i = 0; i < source.achievedGameKeys.Length; i++)
+                    next = next.WithGameKey(source.achievedGameKeys[i]);
+            }
+
+            if (source.achievedRecordingKeys != null)
+            {
+                for (int i = 0; i < source.achievedRecordingKeys.Length; i++)
+                    next = next.WithRecordingKey(source.achievedRecordingKeys[i]);
+            }
+
+            return next;
         }
 
         private static bool ArrayEquals(string[] a, string[] b)

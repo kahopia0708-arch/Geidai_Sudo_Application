@@ -28,7 +28,7 @@ namespace Geidai.Common.Config.MarchExpo
         private static MarchExpoStageDefinition BuildRotatingFallback(int stageNumber)
         {
             var index = Mathf.Max(0, stageNumber - 1);
-            var scene = index % 3 switch
+            var scene = (index % 3) switch
             {
                 0 => SceneId.Game1,
                 1 => SceneId.Game2,

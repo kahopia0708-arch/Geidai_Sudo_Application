@@ -10,6 +10,12 @@ namespace Geidai.Services.Audio
     /// </summary>
     public interface IAudioService
     {
+        /// <summary>直近の <see cref="StartRecording"/> で選んだマイク名（未開始時は null）。</summary>
+        string RecordingDeviceName { get; }
+
+        /// <summary>録音中クリップ先頭の peak（診断用）。録音中でなければ -1。</summary>
+        float GetRecordingLivePeak();
+
         Result StartRecording();
         Result<AudioBuffer> StopRecording();
         Result Play(AudioBuffer buffer);

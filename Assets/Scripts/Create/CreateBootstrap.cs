@@ -1,5 +1,7 @@
+using Geidai.Common.Config.MarchExpo;
 using Geidai.Common.Library;
 using Geidai.Services;
+using Geidai.Services.Audio;
 using Geidai.Services.Content;
 using Geidai.Services.Progression;
 
@@ -14,7 +16,21 @@ namespace Geidai.Create
             if (content == null) return;
             if (curated != null) content.SetCuratedCatalog(curated);
             if (rules != null) content.SetUnlockRules(rules);
-            ServiceRegistry.Resolve<IProgressionService>()?.ApplyInitialUnlocks();
+            if (!MarchExpoFlow.IsEnabled)
+                ServiceRegistry.Resolve<IProgressionService>()?.ApplyInitialUnlocks();
+        }
+
+        /// <summary>Rec と同様、シーン単体起動でも再生できるよう共有 Audio を保証する。</summary>
+        public static IAudioService EnsureAudioService()
+        {
+            var audio = ServiceRegistry.Resolve<IAudioService>();
+            if (audio == null)
+            {
+                audio = new AudioService();
+                ServiceRegistry.Register<IAudioService>(audio);
+            }
+
+            return audio;
         }
     }
 }

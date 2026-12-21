@@ -16,7 +16,7 @@ MonoBehaviour:
   skipBootScreen: 1
   allowHomeWithoutProfile: 1
   homeMenuConfigResourcesPath: Geidai/HomeMenuConfig_March2027
-  hideGameSelectBackButton: 1
+  hideGameSelectBackButton: 0
   blockedScenes: 0400000005000000
   enableMarchExpoFlow: 1
   marchIdleResetSeconds: 300

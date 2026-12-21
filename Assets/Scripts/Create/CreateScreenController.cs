@@ -9,6 +9,7 @@ using Geidai.Services.Audio;
 using Geidai.Services.Content;
 using Geidai.Services.Navigation;
 using Geidai.Services.Progression;
+using Geidai.Foundation;
 using Geidai.Services.Storage;
 using UnityEngine;
 using UnityEngine.UI;
@@ -51,6 +52,15 @@ namespace Geidai.Create
 
         protected override void OnShow()
         {
+            var ui = UiContentRoot;
+            GeidaiNavScreenTheme.Apply(
+                ui,
+                pillButtons: new[] { previewButton, saveButton, stopButton, backButton },
+                primaryButtons: previewButton != null ? new[] { previewButton } : null);
+            GeidaiCreatePanelTheme.Apply(ui);
+            if (backButton != null)
+                GeidaiUiButtonChrome.ApplyPillButton(backButton, primary: false, compact: true);
+            GeidaiNavScreenTheme.StyleInputField(titleField);
             EnsureWired();
             RefreshPickers();
             RefreshRecipeList();
@@ -66,7 +76,7 @@ namespace Geidai.Create
             _content = ServiceRegistry.Resolve<IContentService>();
             _progression = ServiceRegistry.Resolve<IProgressionService>();
             _storage = ServiceRegistry.Resolve<IStorageService>();
-            _audio = ServiceRegistry.Resolve<IAudioService>();
+            _audio = CreateBootstrap.EnsureAudioService();
             _nav = ServiceRegistry.Resolve<INavigationService>();
 
             CreateBootstrap.EnsureCatalogs(curatedCatalog, unlockRules);
@@ -101,8 +111,12 @@ namespace Geidai.Create
 
         private void RefreshPickers()
         {
-            _progression?.Reload();
             CreateBootstrap.EnsureCatalogs(curatedCatalog, unlockRules);
+            _progression?.Reload();
+            if (Geidai.Common.Config.MarchExpo.MarchExpoFlow.IsEnabled)
+                MarchExpoUnlockBridge.SyncFromMarchProgress(_progression);
+            else
+                _progression?.ApplyInitialUnlocks();
 
             _defsById.Clear();
             List<LibraryItemView> unlocked = new List<LibraryItemView>();
@@ -125,6 +139,9 @@ namespace Geidai.Create
             }
 
             layerPicker?.SetOptions(unlocked);
+
+            if (unlocked.Count >= 2 && _state != CreateState.Previewing)
+                OnPreview();
         }
 
         private void RefreshRecipeList()

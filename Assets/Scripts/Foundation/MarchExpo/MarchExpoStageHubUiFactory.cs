@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Geidai.Foundation;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -7,86 +9,88 @@ namespace Geidai.Foundation.MarchExpo
     /// <summary>シーン未配線時にステージハブ UI をランタイム生成する。</summary>
     public static class MarchExpoStageHubUiFactory
     {
-        public static MarchExpoStageHubView CreateUnder(Transform parent, Action onFreePick)
+        private static readonly Dictionary<string, string> ButtonLabels = new Dictionary<string, string>
         {
-            var canvas = parent.GetComponentInParent<Canvas>();
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            { "PlayStage", "この ステージで あそぶ" },
+            { "Tier1", "はじめて（1から）" },
+            { "Tier25", "ちゅうきゅう（25から）" },
+            { "Tier65", "じょうきゅう（65から）" },
+            { "FreePick", "ゲームを えらんで あそぶ" }
+        };
+
+        public static MarchExpoStageHubView CreateUnder(RectTransform parent, Action onFreePick)
+        {
+            if (parent == null) return null;
 
             var root = new GameObject("MarchExpoStageHub", typeof(RectTransform), typeof(Image));
             root.transform.SetParent(parent, false);
+            root.transform.SetAsLastSibling();
             var rootRt = root.GetComponent<RectTransform>();
-            rootRt.anchorMin = new Vector2(0.05f, 0.15f);
-            rootRt.anchorMax = new Vector2(0.95f, 0.92f);
+            rootRt.anchorMin = new Vector2(0.04f, 0.14f);
+            rootRt.anchorMax = new Vector2(0.96f, 0.72f);
             rootRt.offsetMin = rootRt.offsetMax = Vector2.zero;
-            var bg = root.GetComponent<Image>();
-            bg.color = new Color(1f, 0.97f, 0.9f, 0.96f);
+            MarchExpoUiStyles.ApplyPanelBackground(root.GetComponent<Image>());
 
-            var status = CreateText(root.transform, font, "Status", 22, TextAnchor.UpperCenter,
-                new Vector2(0.05f, 0.55f), new Vector2(0.95f, 0.95f));
-            var points = CreateText(root.transform, font, "Points", 18, TextAnchor.UpperRight,
-                new Vector2(0.55f, 0.42f), new Vector2(0.95f, 0.54f));
+            var status = MarchExpoUiStyles.CreateText(root.transform, "Status", HomeUiTheme.Body,
+                TextAnchor.UpperCenter, new Vector2(0.05f, 0.78f), new Vector2(0.95f, 0.98f));
+            var points = MarchExpoUiStyles.CreateText(root.transform, "Points", HomeUiTheme.FieldLabel,
+                TextAnchor.UpperRight, new Vector2(0.5f, 0.66f), new Vector2(0.95f, 0.78f));
 
-            var play = CreateButton(root.transform, font, "この ステージで あそぶ", 24,
-                new Vector2(0.1f, 0.32f), new Vector2(0.9f, 0.46f), new Color(0.35f, 0.65f, 0.95f));
-            var tier1 = CreateButton(root.transform, font, "はじめて（1から）", 18,
-                new Vector2(0.1f, 0.22f), new Vector2(0.9f, 0.3f), new Color(0.55f, 0.85f, 0.55f));
-            var tier25 = CreateButton(root.transform, font, "ちゅうきゅう（25から）", 18,
-                new Vector2(0.1f, 0.14f), new Vector2(0.9f, 0.21f), new Color(0.85f, 0.75f, 0.45f));
-            var tier65 = CreateButton(root.transform, font, "じょうきゅう（65から）", 18,
-                new Vector2(0.1f, 0.06f), new Vector2(0.9f, 0.13f), new Color(0.85f, 0.55f, 0.55f));
-            var free = CreateButton(root.transform, font, "ゲームを えらんで あそぶ", 18,
-                new Vector2(0.1f, 0f), new Vector2(0.9f, 0.05f), new Color(0.75f, 0.75f, 0.8f));
+            var play = MarchExpoUiStyles.CreateButton(root.transform, "PlayStage", ButtonLabels["PlayStage"],
+                HomeUiTheme.HubButtonLabel, new Vector2(0.06f, 0.54f), new Vector2(0.94f, 0.66f), true);
+            var tier1 = MarchExpoUiStyles.CreateButton(root.transform, "Tier1", ButtonLabels["Tier1"],
+                HomeUiTheme.HubButtonLabel, new Vector2(0.06f, 0.41f), new Vector2(0.94f, 0.52f));
+            var tier25 = MarchExpoUiStyles.CreateButton(root.transform, "Tier25", ButtonLabels["Tier25"],
+                HomeUiTheme.HubButtonLabel, new Vector2(0.06f, 0.28f), new Vector2(0.94f, 0.39f));
+            var tier65 = MarchExpoUiStyles.CreateButton(root.transform, "Tier65", ButtonLabels["Tier65"],
+                HomeUiTheme.HubButtonLabel, new Vector2(0.06f, 0.15f), new Vector2(0.94f, 0.26f));
+            var free = MarchExpoUiStyles.CreateButton(root.transform, "FreePick", ButtonLabels["FreePick"],
+                HomeUiTheme.HubButtonLabel, new Vector2(0.06f, 0.02f), new Vector2(0.94f, 0.13f));
 
             var view = root.AddComponent<MarchExpoStageHubView>();
             view.InjectForRuntime(root, status, points, play, tier1, tier25, tier65, free);
             view.Configure(onFreePick);
+            RefreshTheme(view);
             return view;
         }
 
-        private static Text CreateText(Transform parent, Font font, string name, int size, TextAnchor anchor,
-            Vector2 anchorMin, Vector2 anchorMax)
+        public static bool HubButtonsHaveVisibleLabels(MarchExpoStageHubView view)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-            go.transform.SetParent(parent, false);
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
-            var text = go.GetComponent<Text>();
-            text.font = font;
-            text.fontSize = size;
-            text.alignment = anchor;
-            text.color = Color.black;
-            text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            return text;
+            if (view == null) return false;
+            foreach (var button in view.GetComponentsInChildren<Button>(true))
+            {
+                if (!ButtonLabels.ContainsKey(button.gameObject.name)) continue;
+                var label = button.GetComponentInChildren<Text>(true);
+                if (label == null || string.IsNullOrWhiteSpace(label.text)) return false;
+            }
+
+            return true;
         }
 
-        private static Button CreateButton(Transform parent, Font font, string label, int size,
-            Vector2 anchorMin, Vector2 anchorMax, Color color)
+        /// <summary>既存ハブのボタン文字切れ・フォント更新（Play 中に再入場したとき）。</summary>
+        public static void RefreshTheme(MarchExpoStageHubView view)
         {
-            var go = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button));
-            go.transform.SetParent(parent, false);
-            var rt = go.GetComponent<RectTransform>();
-            rt.anchorMin = anchorMin;
-            rt.anchorMax = anchorMax;
-            rt.offsetMin = rt.offsetMax = Vector2.zero;
-            go.GetComponent<Image>().color = color;
+            if (view == null) return;
+            foreach (var text in view.GetComponentsInChildren<Text>(true))
+            {
+                if (text.transform.GetComponentInParent<Button>(true) != null) continue;
+                if (text.fontSize >= HomeUiTheme.Body)
+                    GeidaiUiTextChrome.ApplyBodyOnPanel(text);
+                else
+                    GeidaiUiTextChrome.ApplyFieldLabel(text);
+            }
 
-            var textGo = new GameObject("Label", typeof(RectTransform), typeof(Text));
-            textGo.transform.SetParent(go.transform, false);
-            var textRt = textGo.GetComponent<RectTransform>();
-            textRt.anchorMin = Vector2.zero;
-            textRt.anchorMax = Vector2.one;
-            textRt.offsetMin = textRt.offsetMax = Vector2.zero;
-            var text = textGo.GetComponent<Text>();
-            text.font = font;
-            text.fontSize = size;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = Color.black;
-            text.text = label;
+            foreach (var button in view.GetComponentsInChildren<Button>(true))
+            {
+                bool primary = button.gameObject.name == "PlayStage";
+                if (ButtonLabels.TryGetValue(button.gameObject.name, out var caption))
+                {
+                    var label = button.GetComponentInChildren<Text>(true);
+                    if (label != null) label.text = caption;
+                }
 
-            return go.GetComponent<Button>();
+                GeidaiUiButtonChrome.ApplyPillButton(button, primary, compact: true);
+            }
         }
     }
 }

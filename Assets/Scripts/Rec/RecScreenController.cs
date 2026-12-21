@@ -6,6 +6,7 @@ using Geidai.Common.UI;
 using Geidai.Services;
 using Geidai.Services.Audio;
 using Geidai.Services.Navigation;
+using Geidai.Foundation;
 using Geidai.Services.Storage;
 
 namespace Geidai.Rec
@@ -49,6 +50,11 @@ namespace Geidai.Rec
 
         protected override void OnShow()
         {
+            GeidaiNavScreenTheme.Apply(
+                UiContentRoot,
+                pillButtons: new[] { recordButton, playButton, saveButton, backButton },
+                primaryButtons: recordButton != null ? new[] { recordButton } : null,
+                bodyTexts: new[] { statusText });
             EnsureWired();
             // 未許可(Denied)は Idle のまま「ろくおん」で権限ダイアログを出す。
             // NoDevice（ハード無し/許可後もデバイス無し）のみ初期から録音不可にする。
@@ -57,6 +63,22 @@ namespace Geidai.Rec
             RefreshState(status == MicPermissionStatus.NoDevice
                 ? RecordingState.NoMic
                 : RecordingState.Idle);
+
+#if UNITY_EDITOR
+            if (statusText != null)
+            {
+                if (MicPermissionGate.WillUseEditorSyntheticCapture)
+                    statusText.text = "エディタ: マイクが無いときはテスト音（440Hz）で代用します。";
+#if UNITY_EDITOR_OSX
+                else if (MicPermissionGate.MacEditorMicAuthApiReportsDenied)
+                    statusText.text =
+                        "エディタ: Unity のマイク許可表示（auth）は設定とずれることがあります。Unity が ON なら録音して peak を確認。";
+#endif
+                else
+                    statusText.text =
+                        "エディタ: ろくおんちゅうは はなしてね。[Audio] Editor capture の peak が 0.01 以上なら声が入ってます。";
+            }
+#endif
         }
 
         private void EnsureWired()
@@ -120,6 +142,8 @@ namespace Geidai.Rec
         private void OnPlayPressed()
         {
             if (_recorded == null || _audio == null) return;
+            _audio.Stop();
+            effectPanel?.ApplyToChain();
             var result = _audio.Play(_recorded);
             if (result.IsSuccess) RefreshState(RecordingState.Playing);
             else if (errorPresenter != null) errorPresenter.ShowFromResult(result);
@@ -150,18 +174,29 @@ namespace Geidai.Rec
 
         private void HandleRecordingCompleted(AudioBuffer buffer)
         {
-            _recorded = buffer;
+            _recorded = buffer != null ? buffer.Clone() : null;
             if (effectPanel != null) effectPanel.ApplyToChain();
             RefreshState(RecordingState.Recorded);
+#if UNITY_EDITOR
+            OnPlayPressed();
+#endif
         }
 
         private void HandlePermissionBlocked(MicPermissionStatus status)
         {
             if (errorPresenter != null)
-                errorPresenter.ShowWarning(status == MicPermissionStatus.NoDevice
-                    ? "マイクが みつからないよ"
-                    : "マイクを つかえないよ");
-            RefreshState(RecordingState.NoMic);
+            {
+                string message = status switch
+                {
+                    MicPermissionStatus.NoDevice => "マイクが みつからないよ",
+                    _ => "マイクを つかえないよ"
+                };
+                errorPresenter.ShowWarning(message);
+            }
+
+            RefreshState(status == MicPermissionStatus.Denied
+                ? RecordingState.Idle
+                : RecordingState.NoMic);
         }
 
         private void HandleRecordingFailed(Result result)

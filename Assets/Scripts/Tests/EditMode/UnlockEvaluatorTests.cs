@@ -100,6 +100,27 @@ namespace Geidai.Tests.EditMode
         }
 
         [Test]
+        public void ApplyPointThresholds_Unlocks_WhenPointsEnough()
+        {
+            var catalog = new List<CuratedSoundDefinition> { Def("Bell_02") };
+            var rules = new List<UnlockRule>
+            {
+                new UnlockRule
+                {
+                    soundId = "Bell_02",
+                    kind = UnlockConditionKind.PointThreshold,
+                    pointsRequired = 3
+                }
+            };
+
+            var state = UnlockEvaluator.ApplyPointThresholds(UnlockState.Empty(), rules, catalog, 2);
+            Assert.IsFalse(state.Contains("Bell_02"));
+
+            state = UnlockEvaluator.ApplyPointThresholds(state, rules, catalog, 3);
+            Assert.IsTrue(state.Contains("Bell_02"));
+        }
+
+        [Test]
         public void UnlockState_Json_RoundTrip()
         {
             var original = UnlockState.Empty()

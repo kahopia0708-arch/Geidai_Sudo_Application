@@ -70,14 +70,15 @@ namespace Geidai.Library
             {
                 titleLabel.text = $"図鑑no.{item.encyclopediaNumber:000}. {item.displayName}";
                 titleLabel.color = HomeUiTheme.MenuText;
-                UiFontResolver.ApplyTo(titleLabel, HomeUiTheme.PanelTitle);
+                GeidaiUiTextChrome.ApplyBodyOnPanel(titleLabel);
+                titleLabel.fontSize = HomeUiTheme.PanelTitle;
             }
 
             if (descriptionLabel != null)
             {
                 descriptionLabel.text = item.description ?? string.Empty;
                 descriptionLabel.color = HomeUiTheme.MenuText;
-                UiFontResolver.ApplyTo(descriptionLabel, HomeUiTheme.Body);
+                GeidaiUiTextChrome.ApplyBodyOnPanel(descriptionLabel);
             }
 
             if (metaLabel != null)
@@ -87,7 +88,7 @@ namespace Geidai.Library
                     : item.timbreDisplayName;
                 metaLabel.text = $"しゅるい: {item.category}　ねいろ: {timbre}";
                 metaLabel.color = HomeUiTheme.MenuText;
-                UiFontResolver.ApplyTo(metaLabel, HomeUiTheme.FieldLabel);
+                GeidaiUiTextChrome.ApplyFieldLabel(metaLabel);
             }
 
             if (heroButton != null)
@@ -102,8 +103,7 @@ namespace Geidai.Library
                 playButton.onClick.RemoveAllListeners();
                 playButton.onClick.AddListener(OnPlayClicked);
                 var img = playButton.GetComponent<Image>();
-                if (img != null)
-                    HomeUiImageUtil.ApplyPillFill(img, HomeUiTheme.PanelFill);
+                GeidaiUiButtonChrome.ApplyPillButton(playButton);
             }
 
             SetPlaying(isPlaying && item.isUnlocked && item.clip != null);
@@ -125,7 +125,7 @@ namespace Geidai.Library
                 else
                     hintLabel.text = "え か 「きく」で おとが なるよ";
                 hintLabel.color = HomeUiTheme.PlaceholderText;
-                UiFontResolver.ApplyTo(hintLabel, HomeUiTheme.FieldLabel);
+                GeidaiUiTextChrome.ApplyFieldLabel(hintLabel);
             }
         }
 
@@ -136,9 +136,7 @@ namespace Geidai.Library
             var label = playButton.GetComponentInChildren<Text>();
             if (label == null) return;
             label.text = playing ? "とめる" : "きく";
-            label.color = HomeUiTheme.MenuText;
-            label.fontStyle = FontStyle.Bold;
-            UiFontResolver.ApplyTo(label, HomeUiTheme.ActionButtonLabel);
+            GeidaiUiTextChrome.ApplyActionButtonLabel(label, onPrimaryFill: false);
         }
 
         private void OnPlayClicked()

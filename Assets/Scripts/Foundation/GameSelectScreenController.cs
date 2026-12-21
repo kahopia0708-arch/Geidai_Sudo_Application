@@ -43,16 +43,25 @@ namespace Geidai.Foundation
 
         protected override void OnShow()
         {
-            EnsureBackButtonVisible();
+            GeidaiNavScreenTheme.Apply(
+                UiContentRoot,
+                pillButtons: new[] { game1Button, game2Button, game3Button, backButton });
+            if (backButton != null)
+                GeidaiUiButtonChrome.ApplyPillButton(backButton, primary: false, compact: true);
             EnsureMarchHub();
+            EnsureBackButtonVisible();
         }
 
         private void EnsureBackButtonVisible()
         {
             if (backButton == null) return;
             var exhibition = ExhibitionSettingsProvider.Current;
-            var hideBack = exhibition != null && exhibition.IsExhibitionMode && exhibition.HideGameSelectBackButton;
+            var hideBack = exhibition != null
+                           && exhibition.IsExhibitionMode
+                           && exhibition.ShouldHideGameSelectBackButton;
             backButton.gameObject.SetActive(!hideBack);
+            if (!hideBack)
+                backButton.transform.SetAsLastSibling();
         }
 
         private void EnsureMarchHub()
@@ -64,11 +73,45 @@ namespace Geidai.Foundation
                 return;
             }
 
+            if (marchStageHub != null && !MarchExpoStageHubUiFactory.HubButtonsHaveVisibleLabels(marchStageHub))
+            {
+                Destroy(marchStageHub.gameObject);
+                marchStageHub = null;
+            }
+
             if (marchStageHub == null)
-                marchStageHub = MarchExpoStageHubUiFactory.CreateUnder(transform, () => SetFreePickMode(true));
+            {
+                var uiParent = ResolveMarchHubParent();
+                if (uiParent == null)
+                {
+                    SetFreePickMode(true);
+                    return;
+                }
+
+                marchStageHub = MarchExpoStageHubUiFactory.CreateUnder(uiParent, () => SetFreePickMode(true));
+            }
+
+            if (marchStageHub == null)
+            {
+                SetFreePickMode(true);
+                return;
+            }
 
             marchStageHub.Configure(() => SetFreePickMode(true));
+            MarchExpoStageHubUiFactory.RefreshTheme(marchStageHub);
             SetFreePickMode(false);
+        }
+
+        private RectTransform ResolveMarchHubParent()
+        {
+            if (safeAreaFitter != null)
+            {
+                var rt = safeAreaFitter.transform as RectTransform;
+                if (rt != null) return rt;
+            }
+
+            var canvas = GetComponentInParent<Canvas>();
+            return canvas != null ? canvas.transform as RectTransform : null;
         }
 
         private void SetFreePickMode(bool freePick)

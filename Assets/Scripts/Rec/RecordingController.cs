@@ -1,8 +1,10 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using Geidai.Common.Models;
 using Geidai.Common.Results;
+using Geidai.Common.Utils;
 using Geidai.Services.Audio;
 
 namespace Geidai.Rec
@@ -59,11 +61,27 @@ namespace Geidai.Rec
                 return;
             }
 
+            StartCoroutine(StartRecordingWhenCaptureReady());
+        }
+
+        private IEnumerator StartRecordingWhenCaptureReady()
+        {
             var started = _audio.StartRecording();
             if (!started.IsSuccess)
             {
                 RecordingFailed?.Invoke(started);
-                return;
+                yield break;
+            }
+
+            if (HasHardwareMicrophone())
+            {
+                const float timeout = 3f;
+                float waited = 0f;
+                while (waited < timeout && !MicrophoneCaptureHasStarted(_audio.RecordingDeviceName))
+                {
+                    waited += Time.unscaledDeltaTime;
+                    yield return null;
+                }
             }
 
             _clock.Start();
@@ -71,6 +89,30 @@ namespace Geidai.Rec
             RemainingChanged?.Invoke(_clock.RemainingSeconds);
             UpdateRemainingText(_clock.RemainingSeconds);
             RecordingStarted?.Invoke();
+#if UNITY_EDITOR
+            StartCoroutine(LogEditorLivePeakAfterOneSecond());
+#endif
+        }
+
+#if UNITY_EDITOR
+        private IEnumerator LogEditorLivePeakAfterOneSecond()
+        {
+            yield return new WaitForSecondsRealtime(1f);
+            if (_audio == null) yield break;
+            float live = _audio.GetRecordingLivePeak();
+            SafeLogger.Log("[Rec] Editor live peak @1s=" + live.ToString("F4") + " (0 のままなら macOS が Unity にマイクを渡していません)");
+        }
+#endif
+
+        private static bool HasHardwareMicrophone() =>
+            Microphone.devices != null && Microphone.devices.Length > 0;
+
+        private static bool MicrophoneCaptureHasStarted(string deviceName)
+        {
+            if (!HasHardwareMicrophone()) return true;
+            if (string.IsNullOrEmpty(deviceName))
+                deviceName = Microphone.devices[0];
+            return Microphone.IsRecording(deviceName) && Microphone.GetPosition(deviceName) > 0;
         }
 
         private void Update()
@@ -90,12 +132,20 @@ namespace Geidai.Rec
         {
             _recording = false;
             _clock.Reset();
+            StartCoroutine(FinishRecordingRoutine());
+        }
+
+        private IEnumerator FinishRecordingRoutine()
+        {
+            yield return null;
+            yield return null;
+            yield return null;
 
             var result = _audio.StopRecording();
             if (!result.IsSuccess)
             {
                 RecordingFailed?.Invoke(Result.Fail(result.Code, result.Message));
-                return;
+                yield break;
             }
 
             RecordingCompleted?.Invoke(result.Value);

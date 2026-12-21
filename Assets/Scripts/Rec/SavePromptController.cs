@@ -4,6 +4,9 @@ using UnityEngine.UI;
 using Geidai.Common.Models;
 using Geidai.Common.Results;
 using Geidai.Common.UI;
+using Geidai.Common.Config.MarchExpo;
+using Geidai.Services;
+using Geidai.Services.Progression;
 using Geidai.Services.Storage;
 
 namespace Geidai.Rec
@@ -53,6 +56,8 @@ namespace Geidai.Rec
             if (result.IsSuccess)
             {
                 if (statusText != null) statusText.text = "ほぞんしたよ！";
+                MarchExpoUnlockBridge.OnRecordingSavedToCollection(
+                    ServiceRegistry.Resolve<IProgressionService>());
                 Saved?.Invoke();
                 return result;
             }

@@ -105,12 +105,19 @@ namespace Geidai.Services.Audio
             if (reverbFilter != null)
             {
                 float amount = (allOn && reverbOn) ? s.reverb : 0f;
-                // プリセットを User に固定してから各値を書かないと、プリセット側の値で上書きされる。
-                reverbFilter.reverbPreset = AudioReverbPreset.User;
-                reverbFilter.dryLevel = 0f;
-                reverbFilter.room = SoundEffectMapper.ReverbToRoomMilliBel(amount);
-                reverbFilter.decayTime = SoundEffectMapper.ReverbToDecaySeconds(amount);
-                reverbFilter.reverbLevel = SoundEffectMapper.ReverbToLevelMilliBel(amount);
+                if (amount <= 0.001f)
+                {
+                    reverbFilter.enabled = false;
+                }
+                else
+                {
+                    reverbFilter.enabled = true;
+                    reverbFilter.reverbPreset = AudioReverbPreset.User;
+                    reverbFilter.dryLevel = 0f;
+                    reverbFilter.room = SoundEffectMapper.ReverbToRoomMilliBel(amount);
+                    reverbFilter.decayTime = SoundEffectMapper.ReverbToDecaySeconds(amount);
+                    reverbFilter.reverbLevel = SoundEffectMapper.ReverbToLevelMilliBel(amount);
+                }
             }
         }
     }

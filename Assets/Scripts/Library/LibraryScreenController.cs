@@ -107,29 +107,11 @@ namespace Geidai.Library
                 cam.backgroundColor = HomeUiTheme.Background;
 
             if (titleText != null)
-            {
-                UiFontResolver.ApplyTo(titleText, HomeUiTheme.ScreenTitle);
-                titleText.color = HomeUiTheme.TitleOnBackground;
-            }
+                GeidaiUiTextChrome.ApplyScreenTitle(titleText);
 
-            StylePillButton(backButton);
+            GeidaiUiButtonChrome.ApplyPillButton(backButton);
             StyleDropdown(categoryDropdown);
             StyleDropdown(timbreDropdown);
-        }
-
-        private static void StylePillButton(Button button)
-        {
-            if (button == null) return;
-            var image = button.GetComponent<Image>();
-            if (image != null)
-                HomeUiImageUtil.ApplyPillFill(image, HomeUiTheme.PanelFill);
-            var label = button.GetComponentInChildren<Text>();
-            if (label != null)
-            {
-                UiFontResolver.ApplyTo(label, HomeUiTheme.ActionButtonLabel);
-                label.color = HomeUiTheme.MenuText;
-                label.fontStyle = FontStyle.Bold;
-            }
         }
 
         private static void StyleDropdown(Dropdown dropdown)
@@ -138,10 +120,7 @@ namespace Geidai.Library
             var image = dropdown.GetComponent<Image>();
             if (image != null) HomeUiImageUtil.ApplySolidFill(image, HomeUiTheme.InputFill);
             if (dropdown.captionText != null)
-            {
-                UiFontResolver.ApplyTo(dropdown.captionText, HomeUiTheme.Body);
-                dropdown.captionText.color = HomeUiTheme.MenuText;
-            }
+                GeidaiUiTextChrome.ApplyInputValue(dropdown.captionText);
         }
 
         public void Reload()
@@ -151,6 +130,10 @@ namespace Geidai.Library
 
             _progression?.Reload();
             LibraryBootstrap.EnsureCatalogs(curatedCatalog, unlockRules, timbreTagCatalog);
+            if (Geidai.Common.Config.MarchExpo.MarchExpoFlow.IsEnabled)
+                MarchExpoUnlockBridge.SyncFromMarchProgress(_progression);
+            else
+                _progression?.ApplyInitialUnlocks();
 
             if (_content == null)
             {

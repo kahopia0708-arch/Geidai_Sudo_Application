@@ -21,21 +21,20 @@ namespace Geidai.Foundation
         private void Awake()
         {
             _background = GetComponent<Image>();
-            if (labelText != null) UiFontResolver.ApplyTo(labelText, HomeUiTheme.MenuButtonLabel);
+            RefreshTypography();
         }
 
         public void ApplyChrome(Sprite pillSprite)
         {
             HomeUiImageUtil.ApplyBackground(_background ?? GetComponent<Image>(), pillSprite, Color.white);
+            GeidaiUiButtonChrome.ApplyMenuRowButton(Button);
         }
 
         public void Apply(string label, Sprite icon)
         {
+            RefreshTypography();
             if (labelText != null)
-            {
-                UiFontResolver.ApplyTo(labelText, HomeUiTheme.MenuButtonLabel);
                 labelText.text = label ?? string.Empty;
-            }
 
             bool hasIcon = icon != null;
             if (iconRoot != null) iconRoot.SetActive(hasIcon);
@@ -44,6 +43,12 @@ namespace Geidai.Foundation
                 iconImage.sprite = icon;
                 iconImage.enabled = hasIcon;
             }
+        }
+
+        private void RefreshTypography()
+        {
+            if (labelText != null)
+                GeidaiUiTextChrome.ApplyMenuButtonLabel(labelText);
         }
     }
 }

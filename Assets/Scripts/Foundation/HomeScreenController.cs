@@ -7,6 +7,8 @@ using Geidai.Common.UI;
 using Geidai.Common.Utils;
 using Geidai.Services;
 using Geidai.Services.Navigation;
+using Geidai.Common.Config.MarchExpo;
+using Geidai.Foundation.MarchExpo;
 using Geidai.Services.Storage;
 
 namespace Geidai.Foundation
@@ -30,8 +32,10 @@ namespace Geidai.Foundation
         [SerializeField] private HomeProfilePanelView profilePanel;
         [SerializeField] private ErrorPresenter errorPresenter;
         [SerializeField] private ConfirmDialog confirmDialog;
+        [SerializeField] private RectTransform marchBannerParent;
 
         private bool _startupGateHandled;
+        private MarchExpoHomeBannerView _marchBanner;
 
         private void Awake()
         {
@@ -62,7 +66,7 @@ namespace Geidai.Foundation
             ApplyBackground();
             if (!EnsureStartupGate()) return;
 
-            RefreshProfileUi();
+            ApplyMarchExpoHomeChrome();
             ApplyChromeSprites();
             BuildMenu();
         }
@@ -105,8 +109,34 @@ namespace Geidai.Foundation
             return false;
         }
 
+        private void ApplyMarchExpoHomeChrome()
+        {
+            if (!MarchExpoFlow.IsEnabled)
+            {
+                if (_marchBanner != null) _marchBanner.SetVisible(false);
+                RefreshProfileUi();
+                return;
+            }
+
+            if (profileBadge != null) profileBadge.SetVisible(false);
+            if (profilePanel != null && profilePanel.IsOpen) profilePanel.Hide();
+
+            if (_marchBanner == null)
+            {
+                var parent = marchBannerParent != null
+                    ? marchBannerParent
+                    : transform as RectTransform;
+                if (parent != null)
+                    _marchBanner = MarchExpoHomeBannerUiFactory.CreateUnder(parent);
+            }
+
+            if (_marchBanner != null) _marchBanner.SetVisible(true);
+        }
+
         private void RefreshProfileUi()
         {
+            if (MarchExpoFlow.IsEnabled) return;
+
             string nickname = LoadNickname();
             bool hasProfile = !string.IsNullOrEmpty(nickname);
 

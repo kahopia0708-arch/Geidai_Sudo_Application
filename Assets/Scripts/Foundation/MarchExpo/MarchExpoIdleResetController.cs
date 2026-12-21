@@ -24,7 +24,7 @@ namespace Geidai.Foundation.MarchExpo
         {
             if (!MarchExpoFlow.IsEnabled) return;
 
-            if (Input.anyKeyDown || Input.touchCount > 0)
+            if (MarchExpoInputActivity.HadUserInputThisFrame())
                 MarchExpoProgressStore.RecordUserInput();
 
             if (Time.unscaledTime < _nextCheck) return;

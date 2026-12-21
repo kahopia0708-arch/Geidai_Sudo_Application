@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Geidai.Common.Utils;
 using UnityEngine;
 #if UNITY_ANDROID
 using UnityEngine.Android;
@@ -31,10 +32,22 @@ namespace Geidai.Rec
                 return MicPermissionStatus.Denied;
             return HasMicrophoneDevice() ? MicPermissionStatus.Granted : MicPermissionStatus.NoDevice;
 #else
-            // エディタ/デスクトップ: デバイスがあれば許可扱い。
+#if UNITY_EDITOR
+            // macOS Editor は HasUserAuthorization がシステム設定と一致しないことが多い（許可 ON でも false）。
+            return HasMicrophoneDevice() ? MicPermissionStatus.Granted : MicPermissionStatus.Granted;
+#else
+            if (MacOsMicrophoneAuthorizationRequired() && !HasMacOsMicrophoneUserAuthorization())
+                return HasMicrophoneDevice() ? MicPermissionStatus.Denied : MicPermissionStatus.NoDevice;
             return HasMicrophoneDevice() ? MicPermissionStatus.Granted : MicPermissionStatus.NoDevice;
 #endif
+#endif
         }
+
+#if UNITY_EDITOR
+        /// <summary>実マイクが無いとき Editor だけテスト音で録音する。</summary>
+        public static bool WillUseEditorSyntheticCapture =>
+            !HasMicrophoneDevice();
+#endif
 
         /// <summary>
         /// 権限を要求して結果を返すコルーチン（呼び出し側 MonoBehaviour が StartCoroutine する）。
@@ -80,8 +93,51 @@ namespace Geidai.Rec
 
             onResult?.Invoke(HasMicrophoneDevice() ? MicPermissionStatus.Granted : MicPermissionStatus.NoDevice);
 #else
-            onResult?.Invoke(HasMicrophoneDevice() ? MicPermissionStatus.Granted : MicPermissionStatus.NoDevice);
+            yield return RequestDesktopOrEditorMicAccess();
+            onResult?.Invoke(ResolveDesktopOrEditorStatus());
             yield break;
+#endif
+        }
+
+        private static IEnumerator RequestDesktopOrEditorMicAccess()
+        {
+#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
+            if (!HasMacOsMicrophoneUserAuthorization())
+            {
+                SafeLogger.Log(
+                    "[Rec] macOS: RequestUserAuthorization(Microphone) を呼びます。" +
+                    "設定に Unity が既にあると OS の許可ダイアログは出ません（Geidai → Audio → Reset macOS Microphone Permission…）。");
+                yield return Application.RequestUserAuthorization(UserAuthorization.Microphone);
+            }
+
+            if (!HasMacOsMicrophoneUserAuthorization())
+            {
+#if UNITY_EDITOR
+                SafeLogger.Warn(
+                    "[Rec] macOS Editor: Application.HasUserAuthorization(Microphone)=false ですが、" +
+                    "この API はシステム設定とずれることがあります。設定で Unity が ON なら録音を続行します。" +
+                    "無音なら " + EditorSilentCaptureHint);
+#else
+                SafeLogger.Warn(
+                    "[Rec] macOS: マイク auth=False — システム設定でアプリのマイクを許可してください。");
+#endif
+            }
+#endif
+            for (int i = 0; i < 60 && !HasMicrophoneDevice(); i++)
+                yield return null;
+        }
+
+        private static MicPermissionStatus ResolveDesktopOrEditorStatus()
+        {
+#if UNITY_EDITOR
+            return HasMicrophoneDevice() ? MicPermissionStatus.Granted : MicPermissionStatus.Granted;
+#else
+            if (MacOsMicrophoneAuthorizationRequired()
+                && HasMicrophoneDevice()
+                && !HasMacOsMicrophoneUserAuthorization())
+                return MicPermissionStatus.Denied;
+
+            return HasMicrophoneDevice() ? MicPermissionStatus.Granted : MicPermissionStatus.NoDevice;
 #endif
         }
 
@@ -89,5 +145,34 @@ namespace Geidai.Rec
         {
             return Microphone.devices != null && Microphone.devices.Length > 0;
         }
+
+        private static bool MacOsMicrophoneAuthorizationRequired()
+        {
+#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
+            return true;
+#else
+            return false;
+#endif
+        }
+
+        private static bool HasMacOsMicrophoneUserAuthorization()
+        {
+#if UNITY_EDITOR_OSX || UNITY_STANDALONE_OSX
+            return Application.HasUserAuthorization(UserAuthorization.Microphone);
+#else
+            return true;
+#endif
+        }
+
+        /// <summary>システム設定 ON なのに録音できないときの案内（Editor / 実機共通）。</summary>
+        public static string EditorSilentCaptureHint =>
+            "Geidai → Audio → Copy Launch Command を Terminal で実行（Hub 迂回）→ 録音。" +
+            "一覧に Unity が無いときは初回録音で追加。Mac ビルドの「おと」.app でテストも可。";
+
+#if UNITY_EDITOR_OSX
+        /// <summary>Unity API のマイク許可フラグ（システム設定と一致しないことがある）。</summary>
+        public static bool MacEditorMicAuthApiReportsDenied =>
+            !Application.HasUserAuthorization(UserAuthorization.Microphone);
+#endif
     }
 }

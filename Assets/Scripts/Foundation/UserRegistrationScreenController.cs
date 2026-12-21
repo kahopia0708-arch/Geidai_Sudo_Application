@@ -210,7 +210,7 @@ namespace Geidai.Foundation
             EnsureBackground();
             EnsureFieldLabels();
             ApplyFieldChrome();
-            ApplyButtonChrome(submitButton);
+            ApplyButtonChrome(submitButton, primary: true);
             ApplyButtonChrome(cancelButton);
             ApplyTitleChrome();
             ApplyFieldLabelStyles();
@@ -243,10 +243,8 @@ namespace Geidai.Foundation
 
         private void ApplyTitleChrome()
         {
-            if (titleText == null) return;
-            UiFontResolver.ApplyTo(titleText, HomeUiTheme.ScreenTitle);
-            titleText.color = HomeUiTheme.TitleOnBackground;
-            titleText.fontStyle = FontStyle.Bold;
+            if (titleText != null)
+                GeidaiUiTextChrome.ApplyScreenTitle(titleText);
         }
 
         private void EnsureFieldLabels()
@@ -307,51 +305,24 @@ namespace Geidai.Foundation
             if (labelTransform == null) return;
             var text = labelTransform.GetComponent<Text>();
             if (text == null) return;
-            UiFontResolver.ApplyTo(text, HomeUiTheme.FieldLabel);
-            text.color = HomeUiTheme.FieldLabelOnBackground;
+            GeidaiUiTextChrome.ApplyBodyOnBackground(text);
             text.fontStyle = FontStyle.Bold;
         }
 
         private void ApplyFieldChrome()
         {
-            HomeUiImageUtil.ApplyInputFill(birthYearDropdown != null ? birthYearDropdown.GetComponent<Image>() : null);
-            HomeUiImageUtil.ApplyInputFill(nicknameInput != null ? nicknameInput.GetComponent<Image>() : null);
-
-            if (birthYearDropdown != null && birthYearDropdown.captionText != null)
+            if (birthYearDropdown != null)
             {
-                UiFontResolver.ApplyTo(birthYearDropdown.captionText, HomeUiTheme.Body);
-                birthYearDropdown.captionText.color = HomeUiTheme.MenuText;
+                HomeUiImageUtil.ApplyInputFill(birthYearDropdown.GetComponent<Image>());
+                if (birthYearDropdown.captionText != null)
+                    GeidaiUiTextChrome.ApplyInputValue(birthYearDropdown.captionText);
             }
 
             if (nicknameInput != null)
-            {
-                if (nicknameInput.textComponent != null)
-                {
-                    UiFontResolver.ApplyTo(nicknameInput.textComponent, HomeUiTheme.Body);
-                    nicknameInput.textComponent.color = HomeUiTheme.MenuText;
-                }
-
-                if (nicknameInput.placeholder is Text placeholder)
-                {
-                    UiFontResolver.ApplyTo(placeholder, HomeUiTheme.Placeholder);
-                    placeholder.color = HomeUiTheme.PlaceholderText;
-                }
-            }
+                GeidaiNavScreenTheme.StyleInputField(nicknameInput);
         }
 
-        private void ApplyButtonChrome(Button button)
-        {
-            if (button == null) return;
-            var pill = HomeUiImageUtil.ResolvePillSprite(iconCatalog);
-            HomeUiImageUtil.ApplyBackground(button.GetComponent<Image>(), pill, Color.white);
-
-            var label = button.GetComponentInChildren<Text>();
-            if (label != null)
-            {
-                UiFontResolver.ApplyTo(label, HomeUiTheme.ActionButtonLabel);
-                label.color = HomeUiTheme.MenuText;
-                label.fontStyle = FontStyle.Bold;
-            }
-        }
+        private static void ApplyButtonChrome(Button button, bool primary = false) =>
+            GeidaiUiButtonChrome.ApplyPillButton(button, primary);
     }
 }

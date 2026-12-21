@@ -32,6 +32,12 @@ namespace Geidai.Common.Config
             _cached = null;
             _loaded = false;
         }
+
+        public static void SetForTests(GeidaiExhibitionSettings settings)
+        {
+            _cached = settings;
+            _loaded = true;
+        }
 #endif
     }
 }

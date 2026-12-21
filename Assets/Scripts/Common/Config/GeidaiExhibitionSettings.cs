@@ -44,6 +44,9 @@ namespace Geidai.Common.Config
         [Tooltip("Resources の MarchExpoStageCatalog（例: Geidai/MarchExpo/StageCatalog_Prototype）。")]
         [SerializeField] private string marchStageCatalogResourcesPath = "Geidai/MarchExpo/StageCatalog_Prototype";
 
+        [Tooltip("三月展示のポイント／録音チャレンジ解除ルール（例: Geidai/MarchExpo/UnlockRules_March2027）。")]
+        [SerializeField] private string marchUnlockRulesResourcesPath = "Geidai/MarchExpo/UnlockRules_March2027";
+
         [Tooltip("おとずかんを一部のみ見せる（件数上限）。")]
         [SerializeField] private bool libraryPartialMode;
 
@@ -54,10 +57,17 @@ namespace Geidai.Common.Config
         public bool AllowHomeWithoutProfile => allowHomeWithoutProfile;
         public string HomeMenuConfigResourcesPath => homeMenuConfigResourcesPath ?? string.Empty;
         public bool HideGameSelectBackButton => hideGameSelectBackButton;
+
+        /// <summary>
+        /// 三月展示などホームから何度も入る導線では「もどる」を出す（11月のゲーム専用展示は非表示のまま）。
+        /// </summary>
+        public bool ShouldHideGameSelectBackButton =>
+            hideGameSelectBackButton && !enableMarchExpoFlow;
         public SceneId[] BlockedScenes => blockedScenes;
         public bool EnableMarchExpoFlow => enableMarchExpoFlow;
         public float MarchIdleResetSeconds => marchIdleResetSeconds > 0f ? marchIdleResetSeconds : 300f;
         public string MarchStageCatalogResourcesPath => marchStageCatalogResourcesPath ?? string.Empty;
+        public string MarchUnlockRulesResourcesPath => marchUnlockRulesResourcesPath ?? string.Empty;
         public bool LibraryPartialMode => libraryPartialMode;
         public int LibraryPartialMaxItems => libraryPartialMaxItems > 0 ? libraryPartialMaxItems : 12;
 
