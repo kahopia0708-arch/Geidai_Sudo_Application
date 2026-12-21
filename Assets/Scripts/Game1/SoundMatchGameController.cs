@@ -10,6 +10,7 @@ using Geidai.Common.UI;
 using Geidai.Services;
 using Geidai.Services.Audio;
 using Geidai.Services.Navigation;
+using Geidai.Common.Config.MarchExpo;
 using Geidai.Services.Storage;
 
 namespace Geidai.Game1
@@ -893,7 +894,7 @@ namespace Geidai.Game1
                 return;
             }
 
-            Result result = _nav.GoTo(SceneId.GameSelect);
+            Result result = _nav.GoTo(MarchExpoGameSession.ResolveReturnScene());
             if (!result.IsSuccess && errorPresenter != null) errorPresenter.ShowFromResult(result);
         }
     }

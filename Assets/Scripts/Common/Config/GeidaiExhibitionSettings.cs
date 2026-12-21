@@ -34,12 +34,32 @@ namespace Geidai.Common.Config
             SceneId.Theme
         };
 
+        [Header("三月展示（ステージ進行）叩き台")]
+        [Tooltip("ON のときステージ進行・5分アイドルリセット・レベル開始(1/25/65)を有効にする。")]
+        [SerializeField] private bool enableMarchExpoFlow;
+
+        [Tooltip("操作がないとき、ステージ1へ戻すまでの秒数（既定5分）。")]
+        [SerializeField] private float marchIdleResetSeconds = 300f;
+
+        [Tooltip("Resources の MarchExpoStageCatalog（例: Geidai/MarchExpo/StageCatalog_Prototype）。")]
+        [SerializeField] private string marchStageCatalogResourcesPath = "Geidai/MarchExpo/StageCatalog_Prototype";
+
+        [Tooltip("おとずかんを一部のみ見せる（件数上限）。")]
+        [SerializeField] private bool libraryPartialMode;
+
+        [SerializeField] private int libraryPartialMaxItems = 12;
+
         public bool IsExhibitionMode => isExhibitionMode;
         public bool SkipBootScreen => skipBootScreen;
         public bool AllowHomeWithoutProfile => allowHomeWithoutProfile;
         public string HomeMenuConfigResourcesPath => homeMenuConfigResourcesPath ?? string.Empty;
         public bool HideGameSelectBackButton => hideGameSelectBackButton;
         public SceneId[] BlockedScenes => blockedScenes;
+        public bool EnableMarchExpoFlow => enableMarchExpoFlow;
+        public float MarchIdleResetSeconds => marchIdleResetSeconds > 0f ? marchIdleResetSeconds : 300f;
+        public string MarchStageCatalogResourcesPath => marchStageCatalogResourcesPath ?? string.Empty;
+        public bool LibraryPartialMode => libraryPartialMode;
+        public int LibraryPartialMaxItems => libraryPartialMaxItems > 0 ? libraryPartialMaxItems : 12;
 
         public bool IsSceneBlocked(SceneId sceneId)
         {

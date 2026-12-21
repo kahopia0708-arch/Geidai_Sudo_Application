@@ -3,8 +3,11 @@ using UnityEngine.UI;
 using Geidai.Common.Models;
 using Geidai.Common.UI;
 using Geidai.Common.Utils;
+using Geidai.Common.Config;
+using Geidai.Common.Config.MarchExpo;
 using Geidai.Services;
 using Geidai.Services.Navigation;
+using Geidai.Foundation.MarchExpo;
 
 namespace Geidai.Foundation
 {
@@ -18,6 +21,9 @@ namespace Geidai.Foundation
         [SerializeField] private Button game3Button;
         [SerializeField] private Button backButton;
         [SerializeField] private ErrorPresenter errorPresenter;
+        [SerializeField] private MarchExpoStageHubView marchStageHub;
+
+        private bool _freePickMode;
 
         private void Awake()
         {
@@ -38,12 +44,47 @@ namespace Geidai.Foundation
         protected override void OnShow()
         {
             EnsureBackButtonVisible();
+            EnsureMarchHub();
         }
 
         private void EnsureBackButtonVisible()
         {
-            if (backButton != null)
-                backButton.gameObject.SetActive(true);
+            if (backButton == null) return;
+            var exhibition = ExhibitionSettingsProvider.Current;
+            var hideBack = exhibition != null && exhibition.IsExhibitionMode && exhibition.HideGameSelectBackButton;
+            backButton.gameObject.SetActive(!hideBack);
+        }
+
+        private void EnsureMarchHub()
+        {
+            if (!MarchExpoFlow.IsEnabled)
+            {
+                SetFreePickMode(true);
+                if (marchStageHub != null) marchStageHub.SetVisible(false);
+                return;
+            }
+
+            if (marchStageHub == null)
+                marchStageHub = MarchExpoStageHubUiFactory.CreateUnder(transform, () => SetFreePickMode(true));
+
+            marchStageHub.Configure(() => SetFreePickMode(true));
+            SetFreePickMode(false);
+        }
+
+        private void SetFreePickMode(bool freePick)
+        {
+            _freePickMode = freePick;
+            if (marchStageHub != null)
+                marchStageHub.SetVisible(!freePick);
+            ApplyGamePickVisibility();
+        }
+
+        private void ApplyGamePickVisibility()
+        {
+            var showGames = !MarchExpoFlow.IsEnabled || _freePickMode;
+            if (game1Button != null) game1Button.gameObject.SetActive(showGames);
+            if (game2Button != null) game2Button.gameObject.SetActive(showGames);
+            if (game3Button != null) game3Button.gameObject.SetActive(showGames);
         }
 
         public override void OnBackPressed()

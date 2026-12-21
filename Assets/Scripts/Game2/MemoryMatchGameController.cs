@@ -8,6 +8,7 @@ using Geidai.Common.UI;
 using Geidai.Services;
 using Geidai.Services.Audio;
 using Geidai.Services.Navigation;
+using Geidai.Common.Config.MarchExpo;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -417,7 +418,7 @@ namespace Geidai.Game2
                 return;
             }
 
-            Result result = _nav.GoTo(SceneId.GameSelect);
+            Result result = _nav.GoTo(MarchExpoGameSession.ResolveReturnScene());
             if (!result.IsSuccess && errorPresenter != null) errorPresenter.ShowFromResult(result);
         }
     }

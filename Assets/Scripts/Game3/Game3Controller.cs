@@ -3,6 +3,7 @@ using Geidai.Common.UI;
 using Geidai.Services;
 using Geidai.Services.Audio;
 using Geidai.Services.Navigation;
+using Geidai.Common.Config.MarchExpo;
 using Geidai.Services.Storage;
 using System.Collections;
 using System.Collections.Generic;
@@ -735,7 +736,7 @@ namespace Geidai.Game3
                 return;
             }
 
-            _nav.GoTo(SceneId.GameSelect);
+            _nav.GoTo(MarchExpoGameSession.ResolveReturnScene());
         }
 
         private void OnDestroy()

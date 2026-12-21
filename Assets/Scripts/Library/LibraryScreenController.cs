@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Geidai.Common.Config;
 using Geidai.Common.Library;
 using Geidai.Common.Models;
 using Geidai.Common.UI;
@@ -173,6 +174,7 @@ namespace Geidai.Library
             if (tr.IsSuccess) timbres = tr.Value;
 
             _validDefs = catalogResult.Value.ValidItems();
+            ApplyMarchExpoPartialCap();
             RebuildFilterOptions(timbres);
             ApplyFiltersAndProject(timbres);
 
@@ -393,6 +395,15 @@ namespace Geidai.Library
             _selectedId = null;
             listView?.ClearPreview();
             detailPanel?.Clear();
+        }
+
+        private void ApplyMarchExpoPartialCap()
+        {
+            var settings = ExhibitionSettingsProvider.Current;
+            if (settings == null || !settings.LibraryPartialMode) return;
+            var max = settings.LibraryPartialMaxItems;
+            if (_validDefs == null || _validDefs.Count <= max) return;
+            _validDefs = _validDefs.GetRange(0, max);
         }
 
         private void SetState(LibraryState state) => _state = state;

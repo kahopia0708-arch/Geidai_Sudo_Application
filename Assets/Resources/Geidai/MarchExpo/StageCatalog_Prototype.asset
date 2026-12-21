@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e628803802942b4b0447857e346b8b8, type: 3}
+  m_Name: StageCatalog_Prototype
+  m_EditorClassIdentifier: Geidai.Common::Geidai.Common.Config.MarchExpo.MarchExpoStageCatalog
+  stages:
+  - stageNumber: 1
+    sceneId: 6
+    shortLabel: "\u304A\u3068\u3042\u308F\u305B"
+  - stageNumber: 2
+    sceneId: 11
+    shortLabel: "\u3057\u3093\u3051\u3044\u3059\u3044\u3058\u3083\u304F"
+  - stageNumber: 3
+    sceneId: 10
+    shortLabel: "\u304A\u3068\u306A\u3089\u3079"
+  - stageNumber: 4
+    sceneId: 6
+    shortLabel: "\u304A\u3068\u3042\u308F\u305B\uFF08\u3059\u3053\u3057\uFF09"
+  - stageNumber: 5
+    sceneId: 11
+    shortLabel: "\u3057\u3093\u3051\u3044\u3059\u3044\u3058\u3083\u304F\uFF08\u3059\u3053\u3057\uFF09"

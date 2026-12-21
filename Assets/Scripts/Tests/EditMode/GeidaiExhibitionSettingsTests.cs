@@ -31,5 +31,39 @@ namespace Geidai.Tests.EditMode
             Assert.AreEqual(ModuleId.GameSelect, visible[0].moduleId);
             Assert.AreEqual(ModuleId.Library, visible[1].moduleId);
         }
+
+        [Test]
+        public void MarchHomeMenu_HasFourVisibleItems()
+        {
+            var menu = Resources.Load<HomeMenuConfig>("Geidai/HomeMenuConfig_March2027");
+            if (menu == null)
+            {
+                Assert.Ignore("HomeMenuConfig_March2027 not in Resources.");
+                return;
+            }
+
+            var visible = menu.VisibleSorted();
+            Assert.AreEqual(4, visible.Count);
+            Assert.AreEqual(ModuleId.Rec, visible[0].moduleId);
+            Assert.AreEqual(ModuleId.Create, visible[1].moduleId);
+            Assert.AreEqual(ModuleId.GameSelect, visible[2].moduleId);
+            Assert.AreEqual(ModuleId.Library, visible[3].moduleId);
+        }
+
+        [Test]
+        public void DefaultExhibitionSettings_EnablesMarchFlow()
+        {
+            var settings = Resources.Load<GeidaiExhibitionSettings>("Geidai/ExhibitionSettings");
+            if (settings == null)
+            {
+                Assert.Ignore("ExhibitionSettings not in Resources.");
+                return;
+            }
+
+            Assert.IsTrue(settings.EnableMarchExpoFlow);
+            Assert.IsFalse(settings.IsSceneBlocked(SceneId.Rec));
+            Assert.IsFalse(settings.IsSceneBlocked(SceneId.Create));
+            Assert.IsTrue(settings.IsSceneBlocked(SceneId.Collection));
+        }
     }
 }
