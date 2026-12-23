@@ -9,5 +9,8 @@ namespace Geidai.Services.Navigation
         Result GoTo(SceneId sceneId);
         Result GoBack();
         SceneId? Current { get; }
+
+        /// <summary>表示中シーンと Current を合わせる（履歴は変えない）。GameSelect 経由の戻り先を正す。</summary>
+        void SyncCurrentScene(SceneId sceneId);
     }
 }

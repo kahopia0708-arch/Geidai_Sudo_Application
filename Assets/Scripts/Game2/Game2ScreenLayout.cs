@@ -1,3 +1,4 @@
+using Geidai.Foundation;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -17,36 +18,52 @@ namespace Geidai.Game2
 
         public static void ApplyBackButton(RectTransform backButton)
         {
-            if (backButton == null) return;
-            backButton.anchorMin = new Vector2(0f, 1f);
-            backButton.anchorMax = new Vector2(0f, 1f);
-            backButton.pivot = new Vector2(0f, 1f);
-            backButton.sizeDelta = new Vector2(BackButtonWidth, BackButtonHeight);
-            backButton.anchoredPosition = new Vector2(BackButtonMarginLeft, -BackButtonMarginTop);
-            backButton.SetAsLastSibling();
+            GeidaiUiBackButtonChrome.Apply(backButton != null ? backButton.GetComponent<Button>() : null);
         }
 
         public static void ApplyTitle(RectTransform title, Text titleText = null)
         {
-            if (title == null) return;
-            title.anchorMin = new Vector2(0.05f, 1f);
-            title.anchorMax = new Vector2(0.95f, 1f);
-            title.pivot = new Vector2(0.5f, 1f);
-            title.anchoredPosition = new Vector2(0f, -28f);
-            title.sizeDelta = new Vector2(0f, 96f);
-            if (titleText != null)
-                titleText.alignment = TextAnchor.MiddleCenter;
+            if (titleText == null && title != null)
+                titleText = title.GetComponent<Text>();
+            if (titleText == null) return;
+
+            bool portrait = Screen.height >= Screen.width;
+            float yMin = portrait ? 0.9f : 0.84f;
+            float yMax = portrait ? 0.97f : 0.92f;
+            title.anchorMin = new Vector2(0.32f, yMin);
+            title.anchorMax = new Vector2(0.96f, yMax);
+            title.offsetMin = Vector2.zero;
+            title.offsetMax = Vector2.zero;
+            titleText.alignment = TextAnchor.MiddleCenter;
+            GeidaiUiTextChrome.ApplyScreenTitle(titleText);
+            titleText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            titleText.verticalOverflow = VerticalWrapMode.Truncate;
+            titleText.resizeTextForBestFit = true;
+            titleText.resizeTextMaxSize = HomeUiTheme.ScreenTitleLarge;
+            titleText.resizeTextMinSize = 34;
         }
 
         public static void ApplyChangePairCountButton(RectTransform button)
         {
             if (button == null) return;
-            button.anchorMin = new Vector2(1f, 1f);
-            button.anchorMax = new Vector2(1f, 1f);
-            button.pivot = new Vector2(1f, 1f);
-            button.sizeDelta = new Vector2(200f, 72f);
-            button.anchoredPosition = new Vector2(-24f, -24f);
+            bool portrait = Screen.height >= Screen.width;
+            if (portrait)
+            {
+                button.anchorMin = new Vector2(0.56f, 0.815f);
+                button.anchorMax = new Vector2(0.96f, 0.885f);
+            }
+            else
+            {
+                button.anchorMin = new Vector2(0.64f, 0.76f);
+                button.anchorMax = new Vector2(0.96f, 0.82f);
+            }
+            button.offsetMin = Vector2.zero;
+            button.offsetMax = Vector2.zero;
             button.SetAsLastSibling();
+
+            var pill = button.GetComponent<Button>();
+            if (pill != null)
+                GeidaiUiButtonChrome.ApplyPillButton(pill, primary: false, compact: true);
         }
 
         /// <summary>プレイ中のトランプ置き場（タイトル下〜下端いっぱい）。</summary>
@@ -54,11 +71,15 @@ namespace Geidai.Game2
         {
             if (cardGrid == null) return;
             float bottom = 0.04f;
-            float top = 0.90f;
+            float top = 0.88f;
             if (Geidai.Common.UI.GeidaiUiLayout.IsPortraitTallScreen)
             {
                 bottom = 0.08f;
-                top = 0.86f;
+                top = 0.77f;
+            }
+            else if (Screen.height >= Screen.width)
+            {
+                top = 0.78f;
             }
 
             cardGrid.anchorMin = new Vector2(0.02f, bottom);

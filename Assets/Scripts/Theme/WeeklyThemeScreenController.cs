@@ -3,6 +3,7 @@ using Geidai.Common.Models;
 using Geidai.Common.Results;
 using Geidai.Common.UI;
 using Geidai.Services;
+using Geidai.Foundation;
 using Geidai.Services.Navigation;
 
 namespace Geidai.Theme
@@ -17,9 +18,22 @@ namespace Geidai.Theme
         [SerializeField] private WeeklyThemeController themeController;
         [SerializeField] private ErrorPresenter errorPresenter;
 
+        private Vector2Int _lastLayoutSize;
+
         protected override void OnShow()
         {
+            GeidaiNavPortraitScreenLayout.Apply(UiContentRoot, SceneId.Theme);
             if (themeController != null) themeController.Refresh();
+            _lastLayoutSize = new Vector2Int(Screen.width, Screen.height);
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (size == _lastLayoutSize) return;
+            _lastLayoutSize = size;
+            GeidaiNavPortraitScreenLayout.Apply(UiContentRoot, SceneId.Theme);
         }
 
         public override void OnBackPressed()
@@ -31,8 +45,7 @@ namespace Geidai.Theme
                 return;
             }
 
-            Result result = nav.GoTo(SceneId.Home);
-            if (!result.IsSuccess && errorPresenter != null) errorPresenter.ShowFromResult(result);
+            GeidaiNavigateBack.TryBackOrShowError(nav, SceneId.Home, errorPresenter);
         }
     }
 }

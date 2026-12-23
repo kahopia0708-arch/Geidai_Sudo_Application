@@ -12,7 +12,7 @@ namespace Geidai.Common.Config.MarchExpo
 
         public static SceneId DefaultReturnScene => SceneId.GameSelect;
 
-        public static void OnLeavingGameScene()
+        public static void NotifyLeavingGameScene()
         {
             if (!MarchExpoFlow.IsEnabled) return;
 
@@ -26,9 +26,10 @@ namespace Geidai.Common.Config.MarchExpo
             LeftGame?.Invoke();
         }
 
+        /// <summary>互換: 戻り先シーン ID のみ（遷移は <see cref="Geidai.Foundation.GeidaiNavigateBack"/> 推奨）。</summary>
         public static SceneId ResolveReturnScene()
         {
-            OnLeavingGameScene();
+            NotifyLeavingGameScene();
             return DefaultReturnScene;
         }
     }

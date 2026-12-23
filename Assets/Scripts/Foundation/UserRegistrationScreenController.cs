@@ -44,10 +44,23 @@ namespace Geidai.Foundation
             if (cancelButton != null) cancelButton.onClick.RemoveListener(OnCancel);
         }
 
+        private Vector2Int _lastLayoutSize;
+
         protected override void OnShow()
         {
+            GeidaiNavPortraitScreenLayout.Apply(UiContentRoot, SceneId.Register, titleText: titleText);
             ApplyChrome();
             PopulateAgeOptions();
+            _lastLayoutSize = new Vector2Int(Screen.width, Screen.height);
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (size == _lastLayoutSize) return;
+            _lastLayoutSize = size;
+            GeidaiNavPortraitScreenLayout.Apply(UiContentRoot, SceneId.Register, titleText: titleText);
             if (TryLoadExisting())
                 mode = RegistrationMode.Edit;
             else
@@ -174,8 +187,7 @@ namespace Geidai.Foundation
         {
             var nav = ServiceRegistry.Resolve<INavigationService>();
             if (nav == null) return;
-            var result = nav.GoTo(SceneId.Home);
-            if (!result.IsSuccess && errorPresenter != null) errorPresenter.ShowFromResult(result);
+            GeidaiNavigateBack.TryBackOrShowError(nav, SceneId.Home, errorPresenter);
         }
 
         private void EnsureWired()
@@ -243,8 +255,7 @@ namespace Geidai.Foundation
 
         private void ApplyTitleChrome()
         {
-            if (titleText != null)
-                GeidaiUiTextChrome.ApplyScreenTitle(titleText);
+            GeidaiNavPortraitScreenLayout.LayoutHeaderTitle(titleText);
         }
 
         private void EnsureFieldLabels()

@@ -101,7 +101,9 @@ namespace Geidai.Foundation.MarchExpo
                 : new MarchExpoStageDefinition(stage, SceneId.Game1, "おとあわせ");
 
             MarchExpoRunContext.BeginStageRun(stage, def.sceneId);
+            Geidai.Foundation.GameSelectReturnContext.PrepareReturnToStageHub();
             var nav = ServiceRegistry.Resolve<INavigationService>();
+            nav?.SyncCurrentScene(SceneId.GameSelect);
             nav?.GoTo(def.sceneId);
         }
     }

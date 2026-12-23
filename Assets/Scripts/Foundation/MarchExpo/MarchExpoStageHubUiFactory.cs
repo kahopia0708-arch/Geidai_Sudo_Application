@@ -11,7 +11,7 @@ namespace Geidai.Foundation.MarchExpo
     {
         private static readonly Dictionary<string, string> ButtonLabels = new Dictionary<string, string>
         {
-            { "PlayStage", "この ステージで あそぶ" },
+            { "PlayStage", "つづきから あそぶ" },
             { "Tier1", "はじめて（1から）" },
             { "Tier25", "ちゅうきゅう（25から）" },
             { "Tier65", "じょうきゅう（65から）" },
@@ -50,7 +50,7 @@ namespace Geidai.Foundation.MarchExpo
             var view = root.AddComponent<MarchExpoStageHubView>();
             view.InjectForRuntime(root, status, points, play, tier1, tier25, tier65, free);
             view.Configure(onFreePick);
-            RefreshTheme(view);
+            ApplyPortraitLayout(view);
             return view;
         }
 
@@ -65,6 +65,74 @@ namespace Geidai.Foundation.MarchExpo
             }
 
             return true;
+        }
+
+        /// <summary>縦／横に合わせてステージハブ内の領域を再配置（「つづきから」を大きく）。</summary>
+        public static void ApplyPortraitLayout(MarchExpoStageHubView view)
+        {
+            if (view == null) return;
+            var rootRt = view.transform as RectTransform;
+            if (rootRt == null) return;
+
+            bool portrait = Screen.height >= Screen.width;
+            if (portrait)
+            {
+                rootRt.anchorMin = new Vector2(0.04f, 0.11f);
+                rootRt.anchorMax = new Vector2(0.96f, 0.89f);
+            }
+            else
+            {
+                rootRt.anchorMin = new Vector2(0.06f, 0.14f);
+                rootRt.anchorMax = new Vector2(0.94f, 0.8f);
+            }
+
+            rootRt.offsetMin = Vector2.zero;
+            rootRt.offsetMax = Vector2.zero;
+
+            if (portrait)
+            {
+                LayoutHubRect(rootRt, "Status", 0.05f, 0.78f, 0.95f, 0.98f);
+                LayoutHubRect(rootRt, "Points", 0.5f, 0.66f, 0.95f, 0.77f);
+                LayoutHubRect(rootRt, "PlayStage", 0.06f, 0.48f, 0.94f, 0.64f);
+                LayoutHubRect(rootRt, "Tier1", 0.08f, 0.38f, 0.92f, 0.46f);
+                LayoutHubRect(rootRt, "Tier25", 0.08f, 0.28f, 0.92f, 0.36f);
+                LayoutHubRect(rootRt, "Tier65", 0.08f, 0.18f, 0.92f, 0.26f);
+                LayoutHubRect(rootRt, "FreePick", 0.08f, 0.06f, 0.92f, 0.16f);
+            }
+            else
+            {
+                LayoutHubRect(rootRt, "Status", 0.05f, 0.76f, 0.95f, 0.98f);
+                LayoutHubRect(rootRt, "Points", 0.5f, 0.64f, 0.95f, 0.75f);
+                LayoutHubRect(rootRt, "PlayStage", 0.06f, 0.44f, 0.94f, 0.6f);
+                LayoutHubRect(rootRt, "Tier1", 0.08f, 0.34f, 0.92f, 0.42f);
+                LayoutHubRect(rootRt, "Tier25", 0.08f, 0.24f, 0.92f, 0.32f);
+                LayoutHubRect(rootRt, "Tier65", 0.08f, 0.14f, 0.92f, 0.22f);
+                LayoutHubRect(rootRt, "FreePick", 0.08f, 0.03f, 0.92f, 0.12f);
+            }
+
+            EnsureMinTouch(rootRt.Find("PlayStage"));
+            RefreshTheme(view);
+        }
+
+        private static void LayoutHubRect(RectTransform root, string childName, float xMin, float yMin, float xMax, float yMax)
+        {
+            var child = root.Find(childName) as RectTransform;
+            if (child == null) return;
+            child.anchorMin = new Vector2(xMin, yMin);
+            child.anchorMax = new Vector2(xMax, yMax);
+            child.offsetMin = Vector2.zero;
+            child.offsetMax = Vector2.zero;
+        }
+
+        private static void EnsureMinTouch(Transform buttonTransform)
+        {
+            if (buttonTransform == null) return;
+            var button = buttonTransform.GetComponent<Button>();
+            if (button == null) return;
+            var le = button.GetComponent<LayoutElement>();
+            if (le == null) le = button.gameObject.AddComponent<LayoutElement>();
+            le.minHeight = 88f;
+            le.preferredHeight = 88f;
         }
 
         /// <summary>既存ハブのボタン文字切れ・フォント更新（Play 中に再入場したとき）。</summary>

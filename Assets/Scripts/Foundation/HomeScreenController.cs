@@ -63,6 +63,8 @@ namespace Geidai.Foundation
 
         protected override void OnShow()
         {
+            var nav = ServiceRegistry.Resolve<INavigationService>();
+            nav?.SyncCurrentScene(SceneId.Home);
             ApplyBackground();
             if (!EnsureStartupGate()) return;
 
@@ -313,6 +315,7 @@ namespace Geidai.Foundation
             }
 
             var sceneId = ModuleRouter.ToSceneId(moduleId);
+            nav.SyncCurrentScene(SceneId.Home);
             var result = nav.GoTo(sceneId);
             if (!result.IsSuccess && errorPresenter != null)
             {

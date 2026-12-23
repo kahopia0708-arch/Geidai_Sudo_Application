@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 using Geidai.Common.Config;
 using Geidai.Common.Models;
@@ -36,6 +37,11 @@ namespace Geidai.Services.Navigation
 
         public SceneId? Current { get; private set; }
 
+        public void SyncCurrentScene(SceneId sceneId)
+        {
+            Current = sceneId;
+        }
+
         public Result GoTo(SceneId sceneId)
         {
             var exhibition = ExhibitionSettingsProvider.Current;
@@ -47,7 +53,9 @@ namespace Geidai.Services.Navigation
 
             try
             {
-                if (Current.HasValue) _history.Push(Current.Value);
+                EnsureCurrentBeforeNavigate();
+                if (Current.HasValue && Current.Value != sceneId)
+                    _history.Push(Current.Value);
                 SceneManager.LoadScene(sceneName);
                 Current = sceneId;
                 return Result.Ok();
@@ -79,6 +87,26 @@ namespace Geidai.Services.Navigation
                 SafeLogger.Error($"[Navigation] back failed ({sceneName}): {e.Message}");
                 return Result.Fail(ResultCode.IOError, "画面の切り替えに失敗しました。");
             }
+        }
+
+        private void EnsureCurrentBeforeNavigate()
+        {
+            if (Current.HasValue) return;
+            var active = ResolveActiveSceneId();
+            if (active.HasValue) Current = active;
+        }
+
+        private static SceneId? ResolveActiveSceneId()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid() || string.IsNullOrEmpty(scene.name)) return null;
+
+            foreach (var pair in SceneMap)
+            {
+                if (pair.Value == scene.name) return pair.Key;
+            }
+
+            return null;
         }
     }
 }

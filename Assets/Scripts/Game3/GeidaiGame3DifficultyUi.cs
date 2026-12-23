@@ -30,7 +30,7 @@ namespace Geidai.Game3
                 panelRt.offsetMax = Vector2.zero;
             }
 
-            LayoutBackButton(difficultyPanel);
+            GeidaiGamePortraitHud.ApplyBackInPanel(difficultyPanel, BackButtonName);
             LayoutDifficultyButtons(difficultyPanel);
             StyleDifficultyButtons(difficultyPanel);
 
@@ -47,30 +47,14 @@ namespace Geidai.Game3
             Canvas.ForceUpdateCanvases();
         }
 
-        private static void LayoutBackButton(Transform panel)
-        {
-            var back = panel.Find(BackButtonName) as RectTransform;
-            if (back == null) return;
-
-            back.anchorMin = new Vector2(0.04f, 0.9f);
-            back.anchorMax = new Vector2(0.32f, 0.97f);
-            back.offsetMin = Vector2.zero;
-            back.offsetMax = Vector2.zero;
-
-            var label = back.GetComponentInChildren<Text>(true);
-            if (label != null)
-                label.text = "もどる";
-
-            GeidaiUiBackButtonChrome.Apply(back.GetComponent<Button>());
-        }
-
         private static void LayoutDifficultyButtons(Transform panel)
         {
+            bool portrait = Screen.height >= Screen.width;
             const float left = 0.1f;
             const float right = 0.9f;
-            const float rowHeight = 0.13f;
+            float rowHeight = portrait ? 0.12f : 0.11f;
             const float gap = 0.02f;
-            float top = 0.78f;
+            float top = portrait ? 0.78f : 0.74f;
 
             for (int i = 0; i < DifficultyButtons.Length; i++)
             {
