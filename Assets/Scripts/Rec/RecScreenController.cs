@@ -45,17 +45,21 @@ namespace Geidai.Rec
         private IStorageService _storage;
         private IAudioService _audio;
         private bool _wired;
+        private Vector2Int _lastLayoutSize;
 
         public RecordingState State => _state;
 
         protected override void OnShow()
         {
+            var ui = UiContentRoot;
             GeidaiNavScreenTheme.Apply(
-                UiContentRoot,
-                pillButtons: new[] { recordButton, playButton, saveButton, backButton },
-                primaryButtons: recordButton != null ? new[] { recordButton } : null,
+                ui,
+                pillButtons: new[] { recordButton, playButton, saveButton },
                 bodyTexts: new[] { statusText });
             EnsureWired();
+            ApplyPortraitLayout();
+            GeidaiGameUiPhase1.ApplyBackLabels(ui);
+            _lastLayoutSize = new Vector2Int(Screen.width, Screen.height);
             // 未許可(Denied)は Idle のまま「ろくおん」で権限ダイアログを出す。
             // NoDevice（ハード無し/許可後もデバイス無し）のみ初期から録音不可にする。
             // iOS は権限前に Microphone.devices が空になり NoDevice 誤判定しやすい（MicPermissionGate 側でも防御）。
@@ -79,6 +83,20 @@ namespace Geidai.Rec
                         "エディタ: ろくおんちゅうは はなしてね。[Audio] Editor capture の peak が 0.01 以上なら声が入ってます。";
             }
 #endif
+        }
+
+        private void ApplyPortraitLayout()
+        {
+            var ui = UiContentRoot;
+            var title = GeidaiNavScreenTheme.FindTitleText(ui);
+            GeidaiRecPortraitLayout.Apply(
+                ui,
+                backButton,
+                title,
+                statusText,
+                recordButton,
+                playButton,
+                saveButton);
         }
 
         private void EnsureWired()
@@ -266,6 +284,11 @@ namespace Geidai.Rec
             // 再生完了で Playing → Recorded に戻す
             if (_state == RecordingState.Playing && _audio != null && !_audio.IsPlaying)
                 RefreshState(RecordingState.Recorded);
+
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (size == _lastLayoutSize) return;
+            _lastLayoutSize = size;
+            ApplyPortraitLayout();
         }
     }
 }
