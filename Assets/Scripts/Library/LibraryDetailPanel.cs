@@ -30,6 +30,19 @@ namespace Geidai.Library
 
         public void SetPlayHandler(Action<LibraryItemView> onPlayToggle) => _onPlayToggle = onPlayToggle;
 
+        /// <summary>画面回転後など、選択中アイテムのまま内側レイアウトだけやり直す。</summary>
+        public void RefreshContentLayout()
+        {
+            if (contentRoot != null && !contentRoot.activeSelf) return;
+            GeidaiLibraryDetailPanelLayout.Apply(
+                heroImage != null ? heroImage.rectTransform : null,
+                hintLabel,
+                titleLabel,
+                descriptionLabel,
+                metaLabel,
+                playButton);
+        }
+
         public void Clear()
         {
             _item = default;
@@ -107,6 +120,14 @@ namespace Geidai.Library
             }
 
             SetPlaying(isPlaying && item.isUnlocked && item.clip != null);
+
+            GeidaiLibraryDetailPanelLayout.Apply(
+                heroImage != null ? heroImage.rectTransform : null,
+                hintLabel,
+                titleLabel,
+                descriptionLabel,
+                metaLabel,
+                playButton);
         }
 
         /// <summary>再生中はボタンを「とめる」に切り替える。</summary>

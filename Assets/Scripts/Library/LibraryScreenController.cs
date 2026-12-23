@@ -51,26 +51,29 @@ namespace Geidai.Library
         private string _selectedId;
         private string _playingId;
         private bool _suppressFilterEvents;
+        private Vector2Int _lastLayoutSize;
 
         protected override void OnShow()
         {
             EnsureWired();
             ApplyTheme();
-            ApplyPortraitPhase1Layout();
             StopPlayback();
             Reload();
+            ApplyPortraitLayout();
+            _lastLayoutSize = new Vector2Int(Screen.width, Screen.height);
         }
 
-        private void ApplyPortraitPhase1Layout()
+        private void ApplyPortraitLayout()
         {
-            var scroll = listView != null ? listView.GetComponentInParent<ScrollRect>() : null;
-            GeidaiLibraryUiPhase1.ApplyPortraitListLayout(listView, scroll);
-
-            if (detailPanel != null)
-                GeidaiLibraryUiPhase1.ApplyDetailPanelPortrait(detailPanel.transform as RectTransform);
-
-            var listHost = scroll != null ? scroll.transform as RectTransform : null;
-            GeidaiLibraryUiPhase1.ApplyListRegionPortrait(listHost);
+            GeidaiLibraryPortraitLayout.Apply(
+                backButton,
+                titleText,
+                categoryDropdown,
+                timbreDropdown,
+                listView,
+                detailPanel);
+            GeidaiGameUiPhase1.ApplyBackLabels(UiContentRoot);
+            detailPanel?.RefreshContentLayout();
         }
 
         protected override void Update()
@@ -78,6 +81,11 @@ namespace Geidai.Library
             base.Update();
             if (_state == LibraryState.Playing && (_audio == null || !_audio.IsPlaying))
                 StopPlayback();
+
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (size == _lastLayoutSize) return;
+            _lastLayoutSize = size;
+            ApplyPortraitLayout();
         }
 
         private void EnsureWired()
@@ -121,19 +129,6 @@ namespace Geidai.Library
 
             if (titleText != null)
                 GeidaiUiTextChrome.ApplyScreenTitle(titleText);
-
-            GeidaiUiButtonChrome.ApplyPillButton(backButton);
-            StyleDropdown(categoryDropdown);
-            StyleDropdown(timbreDropdown);
-        }
-
-        private static void StyleDropdown(Dropdown dropdown)
-        {
-            if (dropdown == null) return;
-            var image = dropdown.GetComponent<Image>();
-            if (image != null) HomeUiImageUtil.ApplySolidFill(image, HomeUiTheme.InputFill);
-            if (dropdown.captionText != null)
-                GeidaiUiTextChrome.ApplyInputValue(dropdown.captionText);
         }
 
         public void Reload()
