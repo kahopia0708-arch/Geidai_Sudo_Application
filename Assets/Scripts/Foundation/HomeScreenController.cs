@@ -69,12 +69,15 @@ namespace Geidai.Foundation
             ApplyMarchExpoHomeChrome();
             ApplyChromeSprites();
             BuildMenu();
+            if (ShouldHideProfileForExhibition())
+                HideAllProfileBadges();
         }
 
         private void ApplyChromeSprites()
         {
             var pill = HomeUiImageUtil.ResolvePillSprite(iconCatalog);
-            if (profileBadge != null) profileBadge.ApplyChrome(pill);
+            if (profileBadge != null && !ShouldHideProfileForExhibition())
+                profileBadge.ApplyChrome(pill);
             if (profilePanel != null) profilePanel.Initialize(iconCatalog);
         }
 
@@ -114,31 +117,71 @@ namespace Geidai.Foundation
             if (!MarchExpoFlow.IsEnabled)
             {
                 if (_marchBanner != null) _marchBanner.SetVisible(false);
-                RefreshProfileUi();
+                if (ShouldHideProfileForExhibition())
+                    HideProfileChrome();
+                else
+                    RefreshProfileUi();
                 return;
             }
 
-            if (profileBadge != null) profileBadge.SetVisible(false);
-            if (profilePanel != null && profilePanel.IsOpen) profilePanel.Hide();
-
-            if (_marchBanner == null)
-            {
-                var parent = marchBannerParent != null
-                    ? marchBannerParent
-                    : transform as RectTransform;
-                if (parent != null)
-                    _marchBanner = MarchExpoHomeBannerUiFactory.CreateUnder(parent);
-            }
-
+            HideProfileChrome();
+            EnsureMarchBanner();
             if (_marchBanner != null) _marchBanner.SetVisible(true);
+        }
+
+        /// <summary>三月はゲスト・登録なしのため、通常のプロフィールバッジは出さない。</summary>
+        private static bool ShouldHideProfileForExhibition()
+        {
+            if (MarchExpoFlow.IsEnabled) return true;
+            var exhibition = ExhibitionSettingsProvider.Current;
+            return exhibition != null
+                   && exhibition.IsExhibitionMode
+                   && exhibition.AllowHomeWithoutProfile;
+        }
+
+        private void HideProfileChrome()
+        {
+            HideAllProfileBadges();
+            if (profilePanel != null && profilePanel.IsOpen) profilePanel.Hide();
+        }
+
+        private void HideAllProfileBadges()
+        {
+            foreach (var badge in EnumerateProfileBadges())
+                badge.SetVisible(false);
+        }
+
+        private System.Collections.Generic.IEnumerable<HomeProfileBadgeView> EnumerateProfileBadges()
+        {
+            var root = safeAreaFitter != null ? safeAreaFitter.transform : transform;
+            return root.GetComponentsInChildren<HomeProfileBadgeView>(true);
+        }
+
+        private void EnsureMarchBanner()
+        {
+            if (_marchBanner != null) return;
+            var parent = ResolveMarchBannerParent();
+            if (parent != null)
+                _marchBanner = MarchExpoHomeBannerUiFactory.CreateUnder(parent);
+        }
+
+        private RectTransform ResolveMarchBannerParent()
+        {
+            if (marchBannerParent != null) return marchBannerParent;
+            if (safeAreaFitter != null) return safeAreaFitter.transform as RectTransform;
+            if (menuContainer != null) return menuContainer.parent as RectTransform;
+            return null;
         }
 
         private void RefreshProfileUi()
         {
-            if (MarchExpoFlow.IsEnabled) return;
+            if (ShouldHideProfileForExhibition()) return;
 
             string nickname = LoadNickname();
             bool hasProfile = !string.IsNullOrEmpty(nickname);
+
+            foreach (var badge in EnumerateProfileBadges())
+                badge.SetVisible(false);
 
             if (profileBadge != null)
             {

@@ -1913,7 +1913,7 @@ MonoBehaviour:
   menuContainer: {fileID: 402947069}
   menuButtonPrefab: {fileID: 948664799}
   backgroundImage: {fileID: 1899033083}
-  profileBadge: {fileID: 1352472412}
+  profileBadge: {fileID: 1594323250}
   profilePanel: {fileID: 2062454573}
   errorPresenter: {fileID: 705641784}
   confirmDialog: {fileID: 1010412181}
@@ -4075,6 +4075,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: HomeProfileBadge
       objectReference: {fileID: 0}
+    - target: {fileID: 6410314224303492856, guid: 227389cd1672a487681a610476c75ac0, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -4182,7 +4186,6 @@ RectTransform:
   - {fileID: 1800244142}
   - {fileID: 705641785}
   - {fileID: 1010412182}
-  - {fileID: 1352472413}
   m_Father: {fileID: 1838884292}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
