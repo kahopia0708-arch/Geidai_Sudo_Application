@@ -24,6 +24,7 @@ namespace Geidai.Foundation
                 RemoveMinHeightConstraint(button);
 
             ConfigureColorTint(button);
+            EnsureClickSound(button);
 
             var label = button.GetComponentInChildren<Text>(true);
             if (label != null)
@@ -47,6 +48,7 @@ namespace Geidai.Foundation
         public static void ApplyMenuRowButton(Button button)
         {
             if (button == null) return;
+            EnsureClickSound(button);
             var image = button.GetComponent<Image>();
             if (image != null)
                 EnsureDropShadow(image);
@@ -93,6 +95,13 @@ namespace Geidai.Foundation
             shadow.effectColor = HomeUiTheme.ButtonDropShadow;
             shadow.effectDistance = HomeUiTheme.ButtonDropShadowDistance;
             shadow.useGraphicAlpha = true;
+        }
+
+        private static void EnsureClickSound(Button button)
+        {
+            if (button == null) return;
+            if (button.GetComponent<GeidaiUiButtonClickSound>() == null)
+                button.gameObject.AddComponent<GeidaiUiButtonClickSound>();
         }
 
         private static void ConfigureColorTint(Button button)

@@ -52,7 +52,8 @@ namespace Geidai.Common.UI
                 if (!wide) continue;
 
                 var name = img.gameObject.name.ToLowerInvariant();
-                if (name.Contains("button") || name.Contains("slot") || name.Contains("safe"))
+                if (name.Contains("button") || name.Contains("slot") || name.Contains("safe")
+                    || name.Contains("pitch") || name.Contains("instrument"))
                     continue;
 
                 img.enabled = false;
