@@ -9,19 +9,49 @@ namespace Geidai.Foundation
         public static void ApplySlider(Slider slider)
         {
             if (slider == null) return;
-            var fill = slider.fillRect != null ? slider.fillRect.GetComponent<Image>() : null;
-            if (fill != null) fill.color = HomeUiTheme.PrimaryActionFill;
+
+            var sliderRt = slider.transform as RectTransform;
+            if (sliderRt != null && sliderRt.rect.height < 40f)
+                sliderRt.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, 56f);
+
+            var le = slider.GetComponent<LayoutElement>();
+            if (le == null) le = slider.gameObject.AddComponent<LayoutElement>();
+            le.minHeight = 56f;
+            le.preferredHeight = 56f;
+
+            var backgroundRt = slider.transform.Find("Background") as RectTransform;
+            if (backgroundRt != null)
+            {
+                backgroundRt.anchorMin = new Vector2(0f, 0.35f);
+                backgroundRt.anchorMax = new Vector2(1f, 0.65f);
+                backgroundRt.offsetMin = Vector2.zero;
+                backgroundRt.offsetMax = Vector2.zero;
+            }
 
             var background = slider.transform.Find("Background")?.GetComponent<Image>();
             if (background != null)
             {
                 HomeUiImageUtil.ApplySolidFill(background,
-                    new Color(HomeUiTheme.Background.r, HomeUiTheme.Background.g, HomeUiTheme.Background.b, 0.28f));
+                    new Color(HomeUiTheme.MenuText.r, HomeUiTheme.MenuText.g, HomeUiTheme.MenuText.b, 0.12f));
+            }
+
+            if (slider.fillRect != null)
+            {
+                var fillRt = slider.fillRect;
+                fillRt.anchorMin = new Vector2(0f, 0.35f);
+                fillRt.anchorMax = new Vector2(1f, 0.65f);
+                fillRt.offsetMin = Vector2.zero;
+                fillRt.offsetMax = Vector2.zero;
+
+                var fill = fillRt.GetComponent<Image>();
+                if (fill != null) fill.color = HomeUiTheme.PrimaryActionFill;
             }
 
             if (slider.handleRect != null)
             {
-                var handle = slider.handleRect.GetComponent<Image>();
+                var handleRt = slider.handleRect;
+                handleRt.sizeDelta = new Vector2(36f, 36f);
+                var handle = handleRt.GetComponent<Image>();
                 if (handle != null)
                 {
                     HomeUiImageUtil.ApplyPillFill(handle, HomeUiTheme.PanelFill);

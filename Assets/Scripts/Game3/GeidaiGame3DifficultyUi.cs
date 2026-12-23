@@ -61,17 +61,7 @@ namespace Geidai.Game3
             if (label != null)
                 label.text = "もどる";
 
-            var backButton = back.GetComponent<Button>();
-            if (backButton != null)
-            {
-                var backImage = back.GetComponent<Image>();
-                if (backImage != null)
-                    HomeUiImageUtil.ApplyPillFill(backImage, HomeUiTheme.BackActionFill);
-                GeidaiUiButtonChrome.ApplyPillButton(backButton, primary: true, compact: true);
-                var backLabel = back.GetComponentInChildren<Text>(true);
-                if (backLabel != null)
-                    backLabel.color = Color.white;
-            }
+            GeidaiUiBackButtonChrome.Apply(back.GetComponent<Button>());
         }
 
         private static void LayoutDifficultyButtons(Transform panel)

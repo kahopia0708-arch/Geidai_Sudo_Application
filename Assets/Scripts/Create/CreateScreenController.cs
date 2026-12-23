@@ -48,6 +48,7 @@ namespace Geidai.Create
         private SoundRecipe _draft = new SoundRecipe();
         private CreateState _state = CreateState.Idle;
         private bool _wired;
+        private Vector2Int _lastLayoutSize;
         private Dictionary<string, CuratedSoundDefinition> _defsById = new Dictionary<string, CuratedSoundDefinition>();
 
         protected override void OnShow()
@@ -55,18 +56,37 @@ namespace Geidai.Create
             var ui = UiContentRoot;
             GeidaiNavScreenTheme.Apply(
                 ui,
-                pillButtons: new[] { previewButton, saveButton, stopButton, backButton },
+                pillButtons: new[] { previewButton, saveButton, stopButton },
                 primaryButtons: previewButton != null ? new[] { previewButton } : null);
             GeidaiCreatePanelTheme.Apply(ui);
-            if (backButton != null)
-                GeidaiUiButtonChrome.ApplyPillButton(backButton, primary: false, compact: true);
             GeidaiNavScreenTheme.StyleInputField(titleField);
             EnsureWired();
             RefreshPickers();
             RefreshRecipeList();
             EnsureDraftId();
             effectPanel?.Bind(_draft);
+            GeidaiCreatePortraitLayout.Apply(ui, backButton, previewButton, saveButton, stopButton);
+            GeidaiCreatePortraitLayout.RefitScrollContent(ui);
+            GeidaiGameUiPhase1.ApplyBackLabels(ui);
+            if (backButton != null)
+                GeidaiUiBackButtonChrome.Apply(backButton);
+            _lastLayoutSize = new Vector2Int(Screen.width, Screen.height);
             SetState(CreateState.Ready);
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (size == _lastLayoutSize) return;
+            _lastLayoutSize = size;
+
+            var ui = UiContentRoot;
+            if (ui == null) return;
+            GeidaiCreatePortraitLayout.Apply(ui, backButton, previewButton, saveButton, stopButton);
+            GeidaiCreatePortraitLayout.RefitScrollContent(ui);
+            if (backButton != null)
+                GeidaiUiBackButtonChrome.Apply(backButton);
         }
 
         private void EnsureWired()

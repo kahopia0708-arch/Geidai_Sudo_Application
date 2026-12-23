@@ -31,11 +31,7 @@ namespace Geidai.Create
                 {
                     var viewportImage = viewportGo.GetComponent<Image>();
                     if (viewportImage != null)
-                    {
                         HomeUiImageUtil.ApplySolidFill(viewportImage, Color.white);
-                        var mask = viewportGo.GetComponent<Mask>();
-                        if (mask != null) mask.showMaskGraphic = false;
-                    }
                 }
 
                 var form = scroll.Find("Viewport/Form");
@@ -44,8 +40,8 @@ namespace Geidai.Create
                     var layout = form.GetComponent<VerticalLayoutGroup>();
                     if (layout != null)
                     {
-                        layout.padding = new RectOffset(32, 32, 28, 36);
-                        layout.spacing = 14f;
+                        layout.padding = new RectOffset(24, 24, 16, 20);
+                        layout.spacing = 8f;
                     }
 
                     StyleFormContents(form);
