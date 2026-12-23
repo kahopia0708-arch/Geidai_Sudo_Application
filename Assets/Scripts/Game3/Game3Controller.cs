@@ -1,8 +1,10 @@
 ﻿using Geidai.Common.Models;
 using Geidai.Common.UI;
+using Geidai.Foundation;
 using Geidai.Services;
 using Geidai.Services.Audio;
 using Geidai.Services.Navigation;
+using Geidai.Common.Config.MarchExpo;
 using Geidai.Services.Storage;
 using System.Collections;
 using System.Collections.Generic;
@@ -72,6 +74,7 @@ namespace Geidai.Game3
 
         [SerializeField] private float clearDisplaySeconds = 1.2f;
         private bool _isResolvingAnswer;
+        private Vector2Int _lastLayoutSize;
 
         [SerializeField] private WizardReactionEffect wizardReaction;
 
@@ -79,9 +82,38 @@ namespace Geidai.Game3
         {
             EnsureWired();
             EnsureInstrumentShadows();
+            GeidaiGamePortraitHud.ApplyScreenChrome(UiContentRoot);
+            ApplyDifficultyHud();
 
             difficultySelectPanel.SetActive(true);
             gamePanel.SetActive(false);
+            _lastLayoutSize = new Vector2Int(Screen.width, Screen.height);
+        }
+
+        private void ApplyDifficultyHud()
+        {
+            GeidaiGame3PlayHud.HidePlayBack(UiContentRoot);
+            if (difficultySelectPanel == null) return;
+            GeidaiGame3DifficultyUi.Apply(difficultySelectPanel.transform);
+        }
+
+        private void ApplyPlayHud()
+        {
+            if (gamePanel == null) return;
+            GeidaiGame3PlayHud.Apply(UiContentRoot, gamePanel.transform);
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (size == _lastLayoutSize) return;
+            _lastLayoutSize = size;
+
+            if (difficultySelectPanel != null && difficultySelectPanel.activeSelf)
+                ApplyDifficultyHud();
+            else if (gamePanel != null && gamePanel.activeSelf)
+                ApplyPlayHud();
         }
 
         private void EnsureInstrumentShadows()
@@ -109,6 +141,7 @@ namespace Geidai.Game3
 
             difficultySelectPanel.SetActive(false);
             gamePanel.SetActive(true);
+            ApplyPlayHud();
 
             StartGame();
         }
@@ -711,6 +744,8 @@ namespace Geidai.Game3
             {
                 difficultySelectPanel.SetActive(true);
             }
+
+            ApplyDifficultyHud();
         }
         public override void OnBackPressed()
         {
@@ -729,13 +764,7 @@ namespace Geidai.Game3
                 _nav = ServiceRegistry.Resolve<INavigationService>();
             }
 
-            if (_nav == null)
-            {
-                base.OnBackPressed();
-                return;
-            }
-
-            _nav.GoTo(SceneId.GameSelect);
+            GeidaiNavigateBack.LeaveGameScene(_nav);
         }
 
         private void OnDestroy()

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Geidai.Common.Config;
 using Geidai.Common.Library;
 using Geidai.Common.Models;
 using Geidai.Common.UI;
@@ -50,6 +51,7 @@ namespace Geidai.Library
         private string _selectedId;
         private string _playingId;
         private bool _suppressFilterEvents;
+        private Vector2Int _lastLayoutSize;
 
         protected override void OnShow()
         {
@@ -57,6 +59,21 @@ namespace Geidai.Library
             ApplyTheme();
             StopPlayback();
             Reload();
+            ApplyPortraitLayout();
+            _lastLayoutSize = new Vector2Int(Screen.width, Screen.height);
+        }
+
+        private void ApplyPortraitLayout()
+        {
+            GeidaiLibraryPortraitLayout.Apply(
+                backButton,
+                titleText,
+                categoryDropdown,
+                timbreDropdown,
+                listView,
+                detailPanel);
+            GeidaiGameUiPhase1.ApplyBackLabels(UiContentRoot);
+            detailPanel?.RefreshContentLayout();
         }
 
         protected override void Update()
@@ -64,6 +81,11 @@ namespace Geidai.Library
             base.Update();
             if (_state == LibraryState.Playing && (_audio == null || !_audio.IsPlaying))
                 StopPlayback();
+
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (size == _lastLayoutSize) return;
+            _lastLayoutSize = size;
+            ApplyPortraitLayout();
         }
 
         private void EnsureWired()
@@ -106,41 +128,7 @@ namespace Geidai.Library
                 cam.backgroundColor = HomeUiTheme.Background;
 
             if (titleText != null)
-            {
-                UiFontResolver.ApplyTo(titleText, HomeUiTheme.ScreenTitle);
-                titleText.color = HomeUiTheme.TitleOnBackground;
-            }
-
-            StylePillButton(backButton);
-            StyleDropdown(categoryDropdown);
-            StyleDropdown(timbreDropdown);
-        }
-
-        private static void StylePillButton(Button button)
-        {
-            if (button == null) return;
-            var image = button.GetComponent<Image>();
-            if (image != null)
-                HomeUiImageUtil.ApplyPillFill(image, HomeUiTheme.PanelFill);
-            var label = button.GetComponentInChildren<Text>();
-            if (label != null)
-            {
-                UiFontResolver.ApplyTo(label, HomeUiTheme.ActionButtonLabel);
-                label.color = HomeUiTheme.MenuText;
-                label.fontStyle = FontStyle.Bold;
-            }
-        }
-
-        private static void StyleDropdown(Dropdown dropdown)
-        {
-            if (dropdown == null) return;
-            var image = dropdown.GetComponent<Image>();
-            if (image != null) HomeUiImageUtil.ApplySolidFill(image, HomeUiTheme.InputFill);
-            if (dropdown.captionText != null)
-            {
-                UiFontResolver.ApplyTo(dropdown.captionText, HomeUiTheme.Body);
-                dropdown.captionText.color = HomeUiTheme.MenuText;
-            }
+                GeidaiUiTextChrome.ApplyScreenTitle(titleText);
         }
 
         public void Reload()
@@ -150,6 +138,10 @@ namespace Geidai.Library
 
             _progression?.Reload();
             LibraryBootstrap.EnsureCatalogs(curatedCatalog, unlockRules, timbreTagCatalog);
+            if (Geidai.Common.Config.MarchExpo.MarchExpoFlow.IsEnabled)
+                MarchExpoUnlockBridge.SyncFromMarchProgress(_progression);
+            else
+                _progression?.ApplyInitialUnlocks();
 
             if (_content == null)
             {
@@ -173,6 +165,7 @@ namespace Geidai.Library
             if (tr.IsSuccess) timbres = tr.Value;
 
             _validDefs = catalogResult.Value.ValidItems();
+            ApplyMarchExpoPartialCap();
             RebuildFilterOptions(timbres);
             ApplyFiltersAndProject(timbres);
 
@@ -393,6 +386,15 @@ namespace Geidai.Library
             _selectedId = null;
             listView?.ClearPreview();
             detailPanel?.Clear();
+        }
+
+        private void ApplyMarchExpoPartialCap()
+        {
+            var settings = ExhibitionSettingsProvider.Current;
+            if (settings == null || !settings.LibraryPartialMode) return;
+            var max = settings.LibraryPartialMaxItems;
+            if (_validDefs == null || _validDefs.Count <= max) return;
+            _validDefs = _validDefs.GetRange(0, max);
         }
 
         private void SetState(LibraryState state) => _state = state;

@@ -1,5 +1,6 @@
 using Geidai.Common.Game;
 using Geidai.Common.UI;
+using Geidai.Foundation;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -19,7 +20,6 @@ namespace Geidai.Game2
 
         private static readonly Color PresetNormal = new Color(0.95f, 0.97f, 1f);
         private static readonly Color PresetSelected = new Color(0.72f, 0.86f, 1f);
-        private static readonly Color CanvasBackdropColor = new Color(0.55f, 0.78f, 0.95f, 1f);
 
         public static MemoryMatchUiHandles EnsureChrome(
             RectTransform contentRoot,
@@ -37,7 +37,7 @@ namespace Geidai.Game2
             Game2ScreenLayout.ApplyTitle(titleText != null ? titleText.rectTransform : null, titleText);
 
             HideLegacyCloudLayer(contentRoot);
-            GeidaiUiLayout.EnsureCanvasBackdrop(contentRoot, CanvasBackdropColor);
+            GeidaiUiLayout.EnsureCanvasBackdrop(contentRoot, HomeUiTheme.Background);
             EnsurePairCountPopup(contentRoot, controller, font, handles);
             handles.ChangePairCountButton = EnsureChangePairCountButton(contentRoot, controller, font);
 

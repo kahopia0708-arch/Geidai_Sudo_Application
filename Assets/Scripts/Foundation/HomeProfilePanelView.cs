@@ -33,8 +33,19 @@ namespace Geidai.Foundation
         {
             EnsureWired();
             var fontRoot = contentRoot != null ? contentRoot : transform;
-            UiFontResolver.ApplyToChildren(fontRoot, HomeUiTheme.Body);
-            if (titleText != null) UiFontResolver.ApplyTo(titleText, HomeUiTheme.PanelTitle);
+            foreach (var text in fontRoot.GetComponentsInChildren<Text>(true))
+            {
+                if (text == titleText)
+                    GeidaiUiTextChrome.ApplyBodyOnPanel(text);
+                else
+                    GeidaiUiTextChrome.ApplyFieldLabel(text);
+            }
+
+            if (titleText != null)
+            {
+                titleText.fontSize = HomeUiTheme.PanelTitle;
+                GeidaiUiTextChrome.ApplyBodyOnPanel(titleText);
+            }
 
             if (closeButton != null) closeButton.onClick.AddListener(() => CloseRequested?.Invoke());
             if (settingsButton != null) settingsButton.onClick.AddListener(() => SettingsRequested?.Invoke());
@@ -69,7 +80,8 @@ namespace Geidai.Foundation
 
             if (titleText != null)
             {
-                UiFontResolver.ApplyTo(titleText, HomeUiTheme.PanelTitle);
+                titleText.fontSize = HomeUiTheme.PanelTitle;
+                GeidaiUiTextChrome.ApplyBodyOnPanel(titleText);
                 titleText.text = string.IsNullOrEmpty(nickname) ? "プロフィール" : $"{nickname} のプロフィール";
             }
 
@@ -128,6 +140,8 @@ namespace Geidai.Foundation
             var gear = catalog.Resolve("settings");
             ApplySettingsIcon(gear);
             HomeUiImageUtil.ApplyBackground(closeButtonBackground, pill, Color.white);
+            if (closeButton != null)
+                GeidaiUiButtonChrome.ApplyPillButton(closeButton);
         }
 
         private void ApplySettingsIcon(Sprite gear)

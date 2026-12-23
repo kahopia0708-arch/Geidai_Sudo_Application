@@ -23,6 +23,12 @@ namespace Geidai.Common.UI
 
         public bool IsVisible { get; private set; }
 
+        /// <summary>
+        /// 画面 UI のルート（SafeArea）。コントローラが Canvas 横の空オブジェクトにあるシーン用。
+        /// </summary>
+        protected Transform UiContentRoot =>
+            safeAreaFitter != null ? safeAreaFitter.transform : transform;
+
         /// <summary>戻る操作が要求されたことを通知する（上位が購読して遷移する）。</summary>
         public event Action BackRequested;
 

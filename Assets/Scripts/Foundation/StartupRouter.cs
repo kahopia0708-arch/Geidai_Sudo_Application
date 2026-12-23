@@ -35,13 +35,20 @@ namespace Geidai.Foundation
                 return new StartupDecision(SceneId.Home, false);
             }
 
-            if (loadResult.Code == ResultCode.NotFound)
+            var exhibition = ExhibitionSettingsProvider.Current;
+            bool guestExhibition = exhibition != null
+                                   && exhibition.IsExhibitionMode
+                                   && exhibition.AllowHomeWithoutProfile;
+
+            if (guestExhibition)
             {
-                var exhibition = ExhibitionSettingsProvider.Current;
-                if (exhibition != null && exhibition.IsExhibitionMode && exhibition.AllowHomeWithoutProfile)
-                    return new StartupDecision(SceneId.Home, false);
-                return new StartupDecision(SceneId.Register, false);
+                // 三月展示など：ゲストで Register を出さない（壊れたプロフィールもホームへ）。
+                bool warn = loadResult.Code != ResultCode.NotFound;
+                return new StartupDecision(SceneId.Home, warn);
             }
+
+            if (loadResult.Code == ResultCode.NotFound)
+                return new StartupDecision(SceneId.Register, false);
 
             // Corrupted / IOError / Unknown などは破損とみなし、警告のうえ登録へ安全誘導する。
             return new StartupDecision(SceneId.Register, true);

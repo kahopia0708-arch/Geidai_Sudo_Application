@@ -9,6 +9,7 @@ using Geidai.Services;
 using Geidai.Services.Audio;
 using Geidai.Services.Media;
 using Geidai.Services.Storage;
+using Geidai.Foundation;
 using Geidai.Services.Navigation;
 
 namespace Geidai.Collection
@@ -40,11 +41,29 @@ namespace Geidai.Collection
         private readonly Dictionary<string, Sprite> _thumbCache = new Dictionary<string, Sprite>();
         private CollectionQuery _query = CollectionQuery.Empty;
         private bool _wired;
+        private Vector2Int _lastLayoutSize;
 
         protected override void OnShow()
         {
             EnsureWired();
+            GeidaiNavPortraitScreenLayout.Apply(
+                UiContentRoot,
+                SceneId.Collection,
+                backButton);
             ReloadAll();
+            _lastLayoutSize = new Vector2Int(Screen.width, Screen.height);
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (size == _lastLayoutSize) return;
+            _lastLayoutSize = size;
+            GeidaiNavPortraitScreenLayout.Apply(
+                UiContentRoot,
+                SceneId.Collection,
+                backButton);
         }
 
         private void EnsureWired()
@@ -207,9 +226,7 @@ namespace Geidai.Collection
             if (_nav == null) _nav = ServiceRegistry.Resolve<INavigationService>();
             if (_nav == null) return;
 
-            var result = _nav.GoTo(SceneId.Home);
-            if (!result.IsSuccess && errorPresenter != null)
-                errorPresenter.ShowFromResult(result);
+            GeidaiNavigateBack.TryBackOrShowError(_nav, SceneId.Home, errorPresenter);
         }
 
         // --- helpers ---

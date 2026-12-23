@@ -1,7 +1,9 @@
-using NUnit.Framework;
+using Geidai.Common.Config;
 using Geidai.Common.Models;
 using Geidai.Common.Results;
 using Geidai.Foundation;
+using NUnit.Framework;
+using UnityEngine;
 
 namespace Geidai.Tests.EditMode
 {
@@ -10,6 +12,12 @@ namespace Geidai.Tests.EditMode
     /// </summary>
     public class HomeStartupGateTests
     {
+        [SetUp]
+        public void SetUp() => ExhibitionSettingsProvider.ResetForTests();
+
+        [TearDown]
+        public void TearDown() => ExhibitionSettingsProvider.ResetForTests();
+
         [Test]
         public void ShouldStayOnHome_WhenProfileExists()
         {
@@ -19,20 +27,70 @@ namespace Geidai.Tests.EditMode
         }
 
         [Test]
-        public void ShouldRedirectRegister_WhenProfileNotFound()
+        public void ShouldRedirectRegister_WhenProfileNotFound_AndNotGuestExhibition()
         {
+            var settings = ScriptableObject.CreateInstance<GeidaiExhibitionSettings>();
+            ExhibitionSettingsProvider.SetForTests(settings);
+
             var load = Result<UserProfile>.Fail(ResultCode.NotFound, "not found");
             Assert.IsFalse(HomeStartupGate.ShouldStayOnHome(load));
             Assert.AreEqual(SceneId.Register, HomeStartupGate.Evaluate(load).Target);
+
+            Object.DestroyImmediate(settings);
         }
 
         [Test]
-        public void ShouldRedirectRegisterWithWarning_WhenProfileCorrupted()
+        public void ShouldStayOnHome_WhenGuestExhibition_AndProfileNotFound()
         {
+            var settings = ScriptableObject.CreateInstance<GeidaiExhibitionSettings>();
+            SetGuestExhibition(settings);
+            ExhibitionSettingsProvider.SetForTests(settings);
+
+            var load = Result<UserProfile>.Fail(ResultCode.NotFound, "not found");
+            Assert.IsTrue(HomeStartupGate.ShouldStayOnHome(load));
+            Assert.IsFalse(HomeStartupGate.Evaluate(load).ShowFallbackWarning);
+
+            Object.DestroyImmediate(settings);
+        }
+
+        [Test]
+        public void ShouldRedirectRegisterWithWarning_WhenProfileCorrupted_AndNotGuestExhibition()
+        {
+            var settings = ScriptableObject.CreateInstance<GeidaiExhibitionSettings>();
+            ExhibitionSettingsProvider.SetForTests(settings);
+
             var load = Result<UserProfile>.Fail(ResultCode.Corrupted, "corrupted");
             var decision = HomeStartupGate.Evaluate(load);
             Assert.AreEqual(SceneId.Register, decision.Target);
             Assert.IsTrue(decision.ShowFallbackWarning);
+
+            Object.DestroyImmediate(settings);
+        }
+
+        [Test]
+        public void ShouldStayOnHomeWithWarning_WhenGuestExhibition_AndProfileCorrupted()
+        {
+            var settings = ScriptableObject.CreateInstance<GeidaiExhibitionSettings>();
+            SetGuestExhibition(settings);
+            ExhibitionSettingsProvider.SetForTests(settings);
+
+            var load = Result<UserProfile>.Fail(ResultCode.Corrupted, "corrupted");
+            var decision = HomeStartupGate.Evaluate(load);
+            Assert.AreEqual(SceneId.Home, decision.Target);
+            Assert.IsTrue(decision.ShowFallbackWarning);
+
+            Object.DestroyImmediate(settings);
+        }
+
+        private static void SetGuestExhibition(GeidaiExhibitionSettings settings)
+        {
+            var type = typeof(GeidaiExhibitionSettings);
+            type.GetField("isExhibitionMode",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.SetValue(settings, true);
+            type.GetField("allowHomeWithoutProfile",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)
+                ?.SetValue(settings, true);
         }
     }
 }

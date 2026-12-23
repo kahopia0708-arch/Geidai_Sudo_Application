@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 
+using Geidai.Common.Config.MarchExpo;
+
 namespace Geidai.Common.Library
 {
     /// <summary>
@@ -42,6 +44,30 @@ namespace Geidai.Common.Library
             return next;
         }
 
+        /// <summary>ポイント閾値ルールを状態に反映（冪等）。</summary>
+        public static UnlockState ApplyPointThresholds(
+            UnlockState state,
+            IReadOnlyList<UnlockRule> rules,
+            IReadOnlyList<CuratedSoundDefinition> catalog,
+            int totalPoints)
+        {
+            var next = state ?? UnlockState.Empty();
+            if (rules == null || totalPoints <= 0) return next.Clone();
+
+            var catalogIds = BuildIdSet(catalog);
+            for (int i = 0; i < rules.Count; i++)
+            {
+                var rule = rules[i];
+                if (rule == null || !rule.IsValid || rule.kind != UnlockConditionKind.PointThreshold)
+                    continue;
+                if (rule.pointsRequired <= 0 || totalPoints < rule.pointsRequired) continue;
+                if (catalogIds.Count > 0 && !catalogIds.Contains(rule.soundId)) continue;
+                next = next.WithUnlocked(rule.soundId);
+            }
+
+            return next;
+        }
+
         public static UnlockState ApplyInitialUnlocks(
             UnlockState state,
             IReadOnlyList<CuratedSoundDefinition> catalog)
@@ -71,9 +97,21 @@ namespace Geidai.Common.Library
             {
                 var def = catalog[i];
                 if (def == null || !def.IsValid) continue;
-                result.Add(LibraryItemView.From(def, s.Contains(def.id), timbreCatalog));
+                bool unlocked = IsCuratedUnlocked(def, s);
+                result.Add(LibraryItemView.From(def, unlocked, timbreCatalog));
             }
             return result;
+        }
+
+        /// <summary>三月展示時はスターター3種のみ常時解放、それ以外は UnlockState 依存。</summary>
+        public static bool IsCuratedUnlocked(CuratedSoundDefinition def, UnlockState state)
+        {
+            if (def == null || !def.IsValid) return false;
+            var s = state ?? UnlockState.Empty();
+            if (s.Contains(def.id)) return true;
+            if (MarchExpoFlow.IsEnabled)
+                return MarchExpoUnlockPolicy.IsStarterInstrument(def.id);
+            return def.initiallyUnlocked;
         }
 
         public static bool UnlockedIdsAreSubsetOfCatalog(
@@ -107,6 +145,9 @@ namespace Geidai.Common.Library
 
                 case UnlockConditionKind.Combined:
                     return IsCombinedSatisfied(rule, state);
+
+                case UnlockConditionKind.PointThreshold:
+                    return false;
 
                 default:
                     return false;

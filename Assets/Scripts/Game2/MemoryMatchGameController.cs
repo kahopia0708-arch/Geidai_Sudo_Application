@@ -8,6 +8,8 @@ using Geidai.Common.UI;
 using Geidai.Services;
 using Geidai.Services.Audio;
 using Geidai.Services.Navigation;
+using Geidai.Common.Config.MarchExpo;
+using Geidai.Foundation;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -75,9 +77,17 @@ namespace Geidai.Game2
 
         private void Update()
         {
+            base.Update();
             var size = new Vector2Int(Screen.width, Screen.height);
             if (size == _lastScreenSize) return;
             _lastScreenSize = size;
+
+            GeidaiGamePortraitHud.ApplyScreenChrome(UiContentRoot, backButton, ResolveTitleText());
+            var title = ResolveTitleText();
+            if (title != null)
+                Game2ScreenLayout.ApplyTitle(title.rectTransform, title);
+            if (_ui?.ChangePairCountButton != null)
+                Game2ScreenLayout.ApplyChangePairCountButton(_ui.ChangePairCountButton.transform as RectTransform);
 
             if (_deck.Count == 0 || cardGrid == null) return;
             MemoryMatchUiBootstrap.ApplyPlayAreaLayout(cardGrid);
@@ -88,6 +98,7 @@ namespace Geidai.Game2
         {
             _lastScreenSize = new Vector2Int(Screen.width, Screen.height);
             EnsureWired();
+            GeidaiGamePortraitHud.ApplyScreenChrome(UiContentRoot, backButton, ResolveTitleText());
             _hasStartedOnce = false;
             _phase = Phase.Setup;
             _selectedPairCount = config != null ? config.PairCount : 4;
@@ -417,8 +428,7 @@ namespace Geidai.Game2
                 return;
             }
 
-            Result result = _nav.GoTo(SceneId.GameSelect);
-            if (!result.IsSuccess && errorPresenter != null) errorPresenter.ShowFromResult(result);
+            GeidaiNavigateBack.LeaveGameScene(_nav, errorPresenter);
         }
     }
 }

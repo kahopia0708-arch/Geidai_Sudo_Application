@@ -4,7 +4,8 @@
     "references": [
         "GUID:03b15ec4658784efc8eccc0567951858",
         "GUID:c8579ca135065431da571cb5db1f4f1d",
-        "GUID:2bafac87e7f4b9b418d9448d219b01ab"
+        "GUID:2bafac87e7f4b9b418d9448d219b01ab",
+        "Geidai.Foundation"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -1,0 +1,96 @@
+using Geidai.Foundation;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Geidai.Game3
+{
+    /// <summary>Game3 難易度選択パネルの縦展示向けレイアウト（シーン名 DifficultButton 等に合わせる）。</summary>
+    public static class GeidaiGame3DifficultyUi
+    {
+        public const string BackButtonName = "BuckToHomeButton";
+
+        private static readonly (string buttonName, string label)[] DifficultyButtons =
+        {
+            ("EasyButton", "かんたん"),
+            ("NormalButton", "ふつう"),
+            ("DifficultButton", "むずかしい"),
+            ("VeryDifficultButton", "とても むずかし"),
+        };
+
+        public static void Apply(Transform difficultyPanel)
+        {
+            if (difficultyPanel == null) return;
+
+            var panelRt = difficultyPanel as RectTransform;
+            if (panelRt != null)
+            {
+                panelRt.anchorMin = Vector2.zero;
+                panelRt.anchorMax = Vector2.one;
+                panelRt.offsetMin = Vector2.zero;
+                panelRt.offsetMax = Vector2.zero;
+            }
+
+            GeidaiGamePortraitHud.ApplyBackInPanel(difficultyPanel, BackButtonName);
+            LayoutDifficultyButtons(difficultyPanel);
+            StyleDifficultyButtons(difficultyPanel);
+
+            foreach (var text in difficultyPanel.GetComponentsInChildren<Text>(true))
+            {
+                if (text == null) continue;
+                var t = text.text != null ? text.text.Trim() : string.Empty;
+                if (t == "Easy" || t == "Normal" || t == "Difficult" || t.StartsWith("Very"))
+                {
+                    // 英語の残骸は上書き済み。非表示にしない（空ボタンになるため）。
+                }
+            }
+
+            Canvas.ForceUpdateCanvases();
+        }
+
+        private static void LayoutDifficultyButtons(Transform panel)
+        {
+            bool portrait = Screen.height >= Screen.width;
+            const float left = 0.1f;
+            const float right = 0.9f;
+            float rowHeight = portrait ? 0.12f : 0.11f;
+            const float gap = 0.02f;
+            float top = portrait ? 0.78f : 0.74f;
+
+            for (int i = 0; i < DifficultyButtons.Length; i++)
+            {
+                var tr = panel.Find(DifficultyButtons[i].buttonName) as RectTransform;
+                if (tr == null) continue;
+
+                float yMax = top - i * (rowHeight + gap);
+                float yMin = yMax - rowHeight;
+                tr.anchorMin = new Vector2(left, yMin);
+                tr.anchorMax = new Vector2(right, yMax);
+                tr.offsetMin = Vector2.zero;
+                tr.offsetMax = Vector2.zero;
+            }
+        }
+
+        private static void StyleDifficultyButtons(Transform panel)
+        {
+            foreach (var pair in DifficultyButtons)
+            {
+                var tr = panel.Find(pair.buttonName);
+                if (tr == null) continue;
+
+                var label = tr.GetComponentInChildren<Text>(true);
+                if (label != null)
+                {
+                    label.text = pair.label;
+                    label.gameObject.SetActive(true);
+                    label.horizontalOverflow = HorizontalWrapMode.Wrap;
+                    label.verticalOverflow = VerticalWrapMode.Overflow;
+                    label.resizeTextForBestFit = false;
+                }
+
+                var button = tr.GetComponent<Button>();
+                if (button != null)
+                    GeidaiUiButtonChrome.ApplyPillButton(button, primary: false, compact: false);
+            }
+        }
+    }
+}

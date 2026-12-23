@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 using Geidai.Common.Config;
 using Geidai.Common.Models;
@@ -36,6 +37,11 @@ namespace Geidai.Services.Navigation
 
         public SceneId? Current { get; private set; }
 
+        public void SyncCurrentScene(SceneId sceneId)
+        {
+            Current = sceneId;
+        }
+
         public Result GoTo(SceneId sceneId)
         {
             var exhibition = ExhibitionSettingsProvider.Current;
@@ -45,18 +51,11 @@ namespace Geidai.Services.Navigation
             if (!SceneMap.TryGetValue(sceneId, out var sceneName))
                 return Result.Fail(ResultCode.NotFound, $"シーン未定義: {sceneId}");
 
-            try
-            {
-                if (Current.HasValue) _history.Push(Current.Value);
-                SceneManager.LoadScene(sceneName);
-                Current = sceneId;
-                return Result.Ok();
-            }
-            catch (Exception e)
-            {
-                SafeLogger.Error($"[Navigation] load failed ({sceneName}): {e.Message}");
-                return Result.Fail(ResultCode.IOError, "画面の切り替えに失敗しました。");
-            }
+            EnsureCurrentBeforeNavigate();
+            return LoadSceneWithOptionalTransition(
+                sceneName,
+                sceneIdAfterLoad: sceneId,
+                pushCurrentBeforeLoad: true);
         }
 
         public Result GoBack()
@@ -68,17 +67,62 @@ namespace Geidai.Services.Navigation
             if (!SceneMap.TryGetValue(previous, out var sceneName))
                 return Result.Fail(ResultCode.NotFound, "戻り先シーンが未定義です。");
 
-            try
+            return LoadSceneWithOptionalTransition(
+                sceneName,
+                sceneIdAfterLoad: previous,
+                pushCurrentBeforeLoad: false);
+        }
+
+        private Result LoadSceneWithOptionalTransition(
+            string sceneName,
+            SceneId sceneIdAfterLoad,
+            bool pushCurrentBeforeLoad)
+        {
+            Result ExecuteLoad()
             {
-                SceneManager.LoadScene(sceneName);
-                Current = previous;
+                try
+                {
+                    if (pushCurrentBeforeLoad && Current.HasValue && Current.Value != sceneIdAfterLoad)
+                        _history.Push(Current.Value);
+                    SceneManager.LoadScene(sceneName);
+                    Current = sceneIdAfterLoad;
+                    return Result.Ok();
+                }
+                catch (Exception e)
+                {
+                    SafeLogger.Error($"[Navigation] load failed ({sceneName}): {e.Message}");
+                    return Result.Fail(ResultCode.IOError, "画面の切り替えに失敗しました。");
+                }
+            }
+
+            var transition = ServiceRegistry.Resolve<ISceneTransitionService>();
+            if (transition != null && transition.IsReady)
+            {
+                transition.RunWithTransition(() => ExecuteLoad());
                 return Result.Ok();
             }
-            catch (Exception e)
+
+            return ExecuteLoad();
+        }
+
+        private void EnsureCurrentBeforeNavigate()
+        {
+            if (Current.HasValue) return;
+            var active = ResolveActiveSceneId();
+            if (active.HasValue) Current = active;
+        }
+
+        private static SceneId? ResolveActiveSceneId()
+        {
+            var scene = SceneManager.GetActiveScene();
+            if (!scene.IsValid() || string.IsNullOrEmpty(scene.name)) return null;
+
+            foreach (var pair in SceneMap)
             {
-                SafeLogger.Error($"[Navigation] back failed ({sceneName}): {e.Message}");
-                return Result.Fail(ResultCode.IOError, "画面の切り替えに失敗しました。");
+                if (pair.Value == scene.name) return pair.Key;
             }
+
+            return null;
         }
     }
 }

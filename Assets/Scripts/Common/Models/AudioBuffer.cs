@@ -1,3 +1,5 @@
+using System;
+
 namespace Geidai.Common.Models
 {
     /// <summary>
@@ -21,6 +23,14 @@ namespace Geidai.Common.Models
         public AudioBuffer(float[] samples)
         {
             Samples = samples;
+        }
+
+        public AudioBuffer Clone()
+        {
+            var copy = new AudioBuffer();
+            if (Samples != null)
+                Array.Copy(Samples, copy.Samples, Math.Min(Samples.Length, SampleCount));
+            return copy;
         }
     }
 }

@@ -184,12 +184,7 @@ namespace Geidai.Game1
         public static void ApplyBackButtonLayout(RectTransform backButton)
         {
             if (backButton == null) return;
-            backButton.anchorMin = new Vector2(0f, 1f);
-            backButton.anchorMax = new Vector2(0f, 1f);
-            backButton.pivot = new Vector2(0f, 1f);
-            backButton.sizeDelta = new Vector2(BackButtonWidth, BackButtonHeight);
-            backButton.anchoredPosition = new Vector2(BackButtonMarginLeft, -BackButtonMarginTop);
-            backButton.SetAsLastSibling();
+            Geidai.Foundation.GeidaiUiBackButtonChrome.Apply(backButton.GetComponent<UnityEngine.UI.Button>());
         }
     }
 }

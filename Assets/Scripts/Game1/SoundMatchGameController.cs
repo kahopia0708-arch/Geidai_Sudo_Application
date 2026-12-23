@@ -10,6 +10,8 @@ using Geidai.Common.UI;
 using Geidai.Services;
 using Geidai.Services.Audio;
 using Geidai.Services.Navigation;
+using Geidai.Common.Config.MarchExpo;
+using Geidai.Foundation;
 using Geidai.Services.Storage;
 
 namespace Geidai.Game1
@@ -78,6 +80,7 @@ namespace Geidai.Game1
         private RectTransform _wizardStage;
         private RectTransform _apprenticeStage;
         private SoundMatchChoicePresentation[] _currentChoicePresentations = System.Array.Empty<SoundMatchChoicePresentation>();
+        private Vector2Int _lastLayoutSize;
 
         internal bool HasAnswerPad => answerPad != null;
 
@@ -123,6 +126,8 @@ namespace Geidai.Game1
         protected override void OnShow()
         {
             EnsureWired();
+            GeidaiGamePortraitHud.ApplyScreenChrome(UiContentRoot, backButton);
+            _lastLayoutSize = new Vector2Int(Screen.width, Screen.height);
             var bootstrap = GetComponent<SoundMatchStoryboardUiBootstrap>();
             if (bootstrap != null)
                 bootstrap.EnsureStoryboardBuilt();
@@ -146,6 +151,15 @@ namespace Geidai.Game1
                         displaySettings);
                 }
             }
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            var size = new Vector2Int(Screen.width, Screen.height);
+            if (size == _lastLayoutSize) return;
+            _lastLayoutSize = size;
+            GeidaiGamePortraitHud.ApplyScreenChrome(UiContentRoot, backButton);
         }
 
         private void EnsureWired()
@@ -893,8 +907,7 @@ namespace Geidai.Game1
                 return;
             }
 
-            Result result = _nav.GoTo(SceneId.GameSelect);
-            if (!result.IsSuccess && errorPresenter != null) errorPresenter.ShowFromResult(result);
+            GeidaiNavigateBack.LeaveGameScene(_nav, errorPresenter);
         }
     }
 }

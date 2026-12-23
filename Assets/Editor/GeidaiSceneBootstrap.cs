@@ -1309,7 +1309,7 @@ namespace Geidai.EditorTools
             // 下端は「もどる」とボタン行のぶんだけピクセルで空ける（端末比率に依存させない）。
             scrollRt.offsetMin = new Vector2(0f, 208f);
             scrollRt.offsetMax = Vector2.zero;
-            scrollHost.GetComponent<Image>().color = new Color(0.94f, 0.97f, 0.94f, 1f);
+            scrollHost.GetComponent<Image>().color = Color.white;
 
             var viewport = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(Mask));
             viewport.transform.SetParent(scrollHost.transform, false);

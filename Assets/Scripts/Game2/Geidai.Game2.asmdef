@@ -3,6 +3,7 @@
     "rootNamespace": "Geidai.Game2",
     "references": [
         "Geidai.Common",
+        "Geidai.Foundation",
         "Geidai.Services",
         "UnityEngine.UI"
     ],

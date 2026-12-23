@@ -3,6 +3,7 @@
     "rootNamespace": "Geidai.Rec",
     "references": [
         "Geidai.Common",
+        "Geidai.Foundation",
         "Geidai.Services",
         "UnityEngine.UI"
     ],

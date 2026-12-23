@@ -20,6 +20,18 @@ namespace Geidai.Library
         public event Action<LibraryItemView> ItemPlayRequested;
         public event Action<LibraryItemView> ItemSelected;
 
+        public void SetGridCellSize(Vector2 cellSize, int columns)
+        {
+            gridColumns = Mathf.Max(2, columns);
+            EnsureGridLayout();
+            var grid = contentRoot != null ? contentRoot.GetComponent<GridLayoutGroup>() : null;
+            if (grid != null)
+            {
+                grid.constraintCount = gridColumns;
+                grid.cellSize = cellSize;
+            }
+        }
+
         public void SetItems(IReadOnlyList<LibraryItemView> items)
         {
             EnsureGridLayout();
@@ -35,6 +47,7 @@ namespace Geidai.Library
                 {
                     view.gameObject.SetActive(true);
                     view.Bind(items[i], null, OnSelect, placeholderSprite);
+                    view.ApplyPortraitLabelLayout();
                 }
                 else
                 {

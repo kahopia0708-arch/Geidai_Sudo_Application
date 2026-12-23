@@ -7,6 +7,8 @@ using Geidai.Common.UI;
 using Geidai.Common.Utils;
 using Geidai.Services;
 using Geidai.Services.Navigation;
+using Geidai.Common.Config.MarchExpo;
+using Geidai.Foundation.MarchExpo;
 using Geidai.Services.Storage;
 
 namespace Geidai.Foundation
@@ -30,8 +32,10 @@ namespace Geidai.Foundation
         [SerializeField] private HomeProfilePanelView profilePanel;
         [SerializeField] private ErrorPresenter errorPresenter;
         [SerializeField] private ConfirmDialog confirmDialog;
+        [SerializeField] private RectTransform marchBannerParent;
 
         private bool _startupGateHandled;
+        private MarchExpoHomeBannerView _marchBanner;
 
         private void Awake()
         {
@@ -59,18 +63,24 @@ namespace Geidai.Foundation
 
         protected override void OnShow()
         {
+            var nav = ServiceRegistry.Resolve<INavigationService>();
+            nav?.SyncCurrentScene(SceneId.Home);
             ApplyBackground();
             if (!EnsureStartupGate()) return;
 
-            RefreshProfileUi();
+            ApplyMarchExpoHomeChrome();
             ApplyChromeSprites();
+            ApplyPortraitHomeMenuLayout();
             BuildMenu();
+            if (ShouldHideProfileForExhibition())
+                HideAllProfileBadges();
         }
 
         private void ApplyChromeSprites()
         {
             var pill = HomeUiImageUtil.ResolvePillSprite(iconCatalog);
-            if (profileBadge != null) profileBadge.ApplyChrome(pill);
+            if (profileBadge != null && !ShouldHideProfileForExhibition())
+                profileBadge.ApplyChrome(pill);
             if (profilePanel != null) profilePanel.Initialize(iconCatalog);
         }
 
@@ -105,10 +115,76 @@ namespace Geidai.Foundation
             return false;
         }
 
+        private void ApplyMarchExpoHomeChrome()
+        {
+            if (!MarchExpoFlow.IsEnabled)
+            {
+                if (_marchBanner != null) _marchBanner.SetVisible(false);
+                if (ShouldHideProfileForExhibition())
+                    HideProfileChrome();
+                else
+                    RefreshProfileUi();
+                return;
+            }
+
+            HideProfileChrome();
+            EnsureMarchBanner();
+            if (_marchBanner != null) _marchBanner.SetVisible(true);
+        }
+
+        /// <summary>三月はゲスト・登録なしのため、通常のプロフィールバッジは出さない。</summary>
+        private static bool ShouldHideProfileForExhibition()
+        {
+            if (MarchExpoFlow.IsEnabled) return true;
+            var exhibition = ExhibitionSettingsProvider.Current;
+            return exhibition != null
+                   && exhibition.IsExhibitionMode
+                   && exhibition.AllowHomeWithoutProfile;
+        }
+
+        private void HideProfileChrome()
+        {
+            HideAllProfileBadges();
+            if (profilePanel != null && profilePanel.IsOpen) profilePanel.Hide();
+        }
+
+        private void HideAllProfileBadges()
+        {
+            foreach (var badge in EnumerateProfileBadges())
+                badge.SetVisible(false);
+        }
+
+        private System.Collections.Generic.IEnumerable<HomeProfileBadgeView> EnumerateProfileBadges()
+        {
+            var root = safeAreaFitter != null ? safeAreaFitter.transform : transform;
+            return root.GetComponentsInChildren<HomeProfileBadgeView>(true);
+        }
+
+        private void EnsureMarchBanner()
+        {
+            if (_marchBanner != null) return;
+            var parent = ResolveMarchBannerParent();
+            if (parent != null)
+                _marchBanner = MarchExpoHomeBannerUiFactory.CreateUnder(parent);
+        }
+
+        private RectTransform ResolveMarchBannerParent()
+        {
+            if (marchBannerParent != null) return marchBannerParent;
+            if (safeAreaFitter != null) return safeAreaFitter.transform as RectTransform;
+            if (menuContainer != null) return menuContainer.parent as RectTransform;
+            return null;
+        }
+
         private void RefreshProfileUi()
         {
+            if (ShouldHideProfileForExhibition()) return;
+
             string nickname = LoadNickname();
             bool hasProfile = !string.IsNullOrEmpty(nickname);
+
+            foreach (var badge in EnumerateProfileBadges())
+                badge.SetVisible(false);
 
             if (profileBadge != null)
             {
@@ -149,6 +225,8 @@ namespace Geidai.Foundation
 
             menuContainer.gameObject.SetActive(true);
             ClearMenuChildren();
+            var pill = HomeUiImageUtil.ResolvePillSprite(iconCatalog);
+            int built = 0;
 
             foreach (var item in activeConfig.VisibleSorted())
             {
@@ -163,7 +241,7 @@ namespace Geidai.Foundation
                 var view = button.GetComponent<HomeMenuButtonView>();
                 if (view != null)
                 {
-                    view.ApplyChrome(HomeUiImageUtil.ResolvePillSprite(iconCatalog));
+                    view.ApplyModuleCard(item.moduleId, pill);
                     view.Apply(item.label, iconCatalog != null ? iconCatalog.Resolve(item.iconKey) : null);
                 }
                 else
@@ -177,7 +255,23 @@ namespace Geidai.Foundation
                     var captured = item.moduleId;
                     button.onClick.AddListener(() => Navigate(captured));
                 }
+
+                built++;
             }
+
+            if (built > 0 && menuContainer is RectTransform menuRt)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(menuRt);
+                GeidaiHomePortraitMenuLayout.ApplyGrid(menuRt, built);
+            }
+        }
+
+        private void ApplyPortraitHomeMenuLayout()
+        {
+            if (menuContainer is not RectTransform menuRt) return;
+            GeidaiHomePortraitMenuLayout.ConfigureMenuRegion(
+                menuRt,
+                reserveTopForMarchBanner: MarchExpoFlow.IsEnabled && _marchBanner != null);
         }
 
         private HomeMenuConfig ResolveMenuConfig()
@@ -221,6 +315,7 @@ namespace Geidai.Foundation
             }
 
             var sceneId = ModuleRouter.ToSceneId(moduleId);
+            nav.SyncCurrentScene(SceneId.Home);
             var result = nav.GoTo(sceneId);
             if (!result.IsSuccess && errorPresenter != null)
             {

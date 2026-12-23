@@ -1,3 +1,4 @@
+using Geidai.Common.Config.MarchExpo;
 using Geidai.Common.Library;
 using Geidai.Services;
 using Geidai.Services.Content;
@@ -23,8 +24,8 @@ namespace Geidai.Library
             if (rules != null) content.SetUnlockRules(rules);
             if (timbres != null) content.SetTimbreTagCatalog(timbres);
 
-            var progression = ServiceRegistry.Resolve<IProgressionService>();
-            progression?.ApplyInitialUnlocks();
+            if (!MarchExpoFlow.IsEnabled)
+                ServiceRegistry.Resolve<IProgressionService>()?.ApplyInitialUnlocks();
         }
     }
 }

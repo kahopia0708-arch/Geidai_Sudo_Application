@@ -14,12 +14,13 @@ namespace Geidai.Services.Audio
     /// </summary>
     public class AudioService : IAudioService
     {
-        private const int RecordSeconds = 4;
+        private const int RecordSeconds = 3;
 
         private readonly AudioBuffer _buffer = new AudioBuffer();
         private AudioClip _recordingClip;
         private AudioClip _playbackClip;
         private string _device;
+        private int _recordingSampleRate = AudioBuffer.SampleRate;
 
         private GameObject _rig;
         private EffectChain _effectChain;
@@ -30,6 +31,22 @@ namespace Geidai.Services.Audio
         private AudioSource _layerSourceB;
         private EffectChain _layerEffectA;
         private EffectChain _layerEffectB;
+
+#if UNITY_EDITOR
+        private bool _editorSyntheticRecording;
+        private float _editorSyntheticRecordStartUnscaled;
+#endif
+
+        public string RecordingDeviceName => _device;
+
+        public float GetRecordingLivePeak()
+        {
+#if UNITY_EDITOR
+            return ComputeEditorLivePeak();
+#else
+            return -1f;
+#endif
+        }
 
         private void EnsureRig()
         {
@@ -47,6 +64,16 @@ namespace Geidai.Services.Audio
                 _effectChain.EnsureComponents();
             }
             _playbackSource = _effectChain.Source;
+            ConfigurePlaybackSource(_playbackSource);
+        }
+
+        private static void ConfigurePlaybackSource(AudioSource source)
+        {
+            if (source == null) return;
+            source.spatialBlend = 0f;
+            source.playOnAwake = false;
+            source.loop = false;
+            source.mute = false;
         }
 
         private void EnsureLayerRig()
@@ -95,14 +122,42 @@ namespace Geidai.Services.Audio
             try
             {
                 if (Microphone.devices == null || Microphone.devices.Length == 0)
+                {
+#if UNITY_EDITOR
+                    _editorSyntheticRecording = true;
+                    _editorSyntheticRecordStartUnscaled = Time.unscaledTime;
+                    SafeLogger.Warn(
+                        "[Audio] Editor: Microphone.devices is empty — recording a test tone. " +
+                        "On macOS, allow Unity Editor under Privacy & Security → Microphone for real capture.");
+                    return Result.Ok();
+#else
                     return Result.Fail(ResultCode.NotFound, "マイクが みつからないよ");
+#endif
+                }
 
-                _device = Microphone.devices[0];
+#if UNITY_EDITOR
+                _editorSyntheticRecording = false;
+#endif
+                _device = ChooseMicrophoneDevice();
+                if (string.IsNullOrEmpty(_device))
+                    return Result.Fail(ResultCode.NotFound, "マイクが みつからないよ");
 
                 if (Microphone.IsRecording(_device))
                     Microphone.End(_device);
 
-                _recordingClip = Microphone.Start(_device, false, RecordSeconds, AudioBuffer.SampleRate);
+                _recordingSampleRate = ResolveMicrophoneSampleRate(_device);
+                // Editor も実機と同じ 3 秒・非ループ（loop 10 秒だと macOS Editor で無音のまま進む事例あり）
+                var loopBuffer = false;
+                var recordLengthSec = RecordSeconds;
+#if UNITY_EDITOR
+                LogEditorMicrophoneDevices(_device, _recordingSampleRate);
+#endif
+
+                _recordingClip = Microphone.Start(
+                    _device,
+                    loopBuffer,
+                    recordLengthSec,
+                    _recordingSampleRate);
                 if (_recordingClip == null)
                     return Result.Fail(ResultCode.IOError, "ろくおんを はじめられなかったよ");
 
@@ -119,20 +174,49 @@ namespace Geidai.Services.Audio
         {
             try
             {
+#if UNITY_EDITOR
+                if (_editorSyntheticRecording)
+                {
+                    _editorSyntheticRecording = false;
+                    float elapsed = Mathf.Clamp(
+                        Time.unscaledTime - _editorSyntheticRecordStartUnscaled,
+                        0.2f,
+                        AudioBuffer.DurationSeconds);
+                    FillEditorSyntheticTone(_buffer.Samples, elapsed);
+                    return Result<AudioBuffer>.Ok(_buffer);
+                }
+#endif
+
                 if (_recordingClip == null)
                     return Result<AudioBuffer>.Fail(ResultCode.NotFound, "ろくおんデータが ないよ");
+
+                int endFrame = 0;
+                if (!string.IsNullOrEmpty(_device) && Microphone.IsRecording(_device))
+                    endFrame = Microphone.GetPosition(_device);
+
+                if (endFrame <= 0)
+                    endFrame = _recordingClip.samples;
+
+                int framesToStore = AudioBuffer.SampleCount;
+                if (_recordingSampleRate != AudioBuffer.SampleRate && _recordingSampleRate > 0)
+                {
+                    float seconds = AudioBuffer.DurationSeconds;
+                    framesToStore = Mathf.RoundToInt(seconds * _recordingSampleRate);
+                }
 
                 if (!string.IsNullOrEmpty(_device) && Microphone.IsRecording(_device))
                     Microphone.End(_device);
 
-                int total = _recordingClip.samples * _recordingClip.channels;
-                var temp = new float[total];
-                _recordingClip.GetData(temp, 0);
+                int capturedFrames = CopyClipFramesToMonoBuffer(
+                    _recordingClip, endFrame, framesToStore, _buffer.Samples);
 
-                int copy = Math.Min(AudioBuffer.SampleCount, temp.Length);
-                Array.Copy(temp, 0, _buffer.Samples, 0, copy);
-                for (int i = copy; i < AudioBuffer.SampleCount; i++)
-                    _buffer.Samples[i] = 0f;
+                if (_recordingSampleRate != AudioBuffer.SampleRate)
+                    ResampleInPlace(_buffer.Samples, capturedFrames, AudioBuffer.SampleCount);
+
+#if UNITY_EDITOR
+                LogEditorCaptureStats(_recordingClip, endFrame, capturedFrames, ComputePeak(_buffer.Samples));
+                ReplaceWithEditorSyntheticIfSilent(_buffer.Samples);
+#endif
 
                 return Result<AudioBuffer>.Ok(_buffer);
             }
@@ -161,18 +245,24 @@ namespace Geidai.Services.Audio
 
                 StopLayersQuiet();
 
-                if (applyEffects && settings != null)
-                    _effectChain.Apply(settings, true, true, true, true, true);
-                else
-                    _effectChain.Apply(settings ?? new SoundEffectSettingsData(), false, false, false, false, false);
+                if (applyEffects)
+                {
+                    if (settings != null)
+                        _effectChain.Apply(settings, true, true, true, true, true);
+                    else
+                        _effectChain.Apply(new SoundEffectSettingsData(), false, false, false, false, false);
+                }
 
                 if (_playbackClip == null || _playbackClip.samples != buffer.Samples.Length)
                     _playbackClip = AudioClip.Create("audio_playback", buffer.Samples.Length, AudioBuffer.Channels, AudioBuffer.SampleRate, false);
 
                 _playbackClip.SetData(buffer.Samples, 0);
                 _playbackSource.clip = _playbackClip;
+                ConfigurePlaybackSource(_playbackSource);
                 _playbackSource.volume = 1f;
                 _playbackSource.Play();
+                if (!_playbackSource.isPlaying)
+                    return Result.Fail(ResultCode.IOError, "さいせいを はじめられなかったよ");
                 return Result.Ok();
             }
             catch (Exception e)
@@ -423,5 +513,225 @@ namespace Geidai.Services.Audio
             }
             return pitched;
         }
+
+        private static string ChooseMicrophoneDevice()
+        {
+            var devices = Microphone.devices;
+            if (devices == null || devices.Length == 0) return null;
+
+            int preferred = PlayerPrefs.GetInt("Geidai.Editor.MicDeviceIndex", -1);
+            if (preferred >= 0 && preferred < devices.Length)
+                return devices[preferred];
+
+#if UNITY_EDITOR
+            for (int i = 0; i < devices.Length; i++)
+            {
+                var name = devices[i];
+                if (IsLikelyVirtualMic(name)) continue;
+                if (name.IndexOf("MacBook", StringComparison.OrdinalIgnoreCase) >= 0
+                    || name.IndexOf("Built-in", StringComparison.OrdinalIgnoreCase) >= 0
+                    || name.IndexOf("内蔵", StringComparison.Ordinal) >= 0)
+                    return name;
+            }
+
+            for (int i = 0; i < devices.Length; i++)
+            {
+                if (!IsLikelyVirtualMic(devices[i]))
+                    return devices[i];
+            }
+#endif
+            return devices[0];
+        }
+
+        private static bool IsLikelyVirtualMic(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return true;
+            return name.IndexOf("Zoom", StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Teams", StringComparison.OrdinalIgnoreCase) >= 0
+                   || name.IndexOf("Virtual", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static int ResolveMicrophoneSampleRate(string device)
+        {
+            Microphone.GetDeviceCaps(device, out int minFreq, out int maxFreq);
+            if (minFreq <= AudioBuffer.SampleRate && (maxFreq == 0 || maxFreq >= AudioBuffer.SampleRate))
+                return AudioBuffer.SampleRate;
+            if (maxFreq > 0) return maxFreq;
+            if (minFreq > 0) return minFreq;
+            return AudioBuffer.SampleRate;
+        }
+
+        /// <summary>
+        /// Unity の GetData は offset 以降を配列全体長で受け取る必要があるため、クリップ全体を一度読む。
+        /// 3秒以内の録音は先頭 [0, endFrame) を優先（ループバッファの末尾切片ミスを避ける）。
+        /// </summary>
+        private static int CopyClipFramesToMonoBuffer(AudioClip clip, int endFrame, int maxFrames, float[] dest)
+        {
+            if (clip == null || dest == null) return 0;
+
+            int channels = Mathf.Max(1, clip.channels);
+            int clipFrames = clip.samples;
+            endFrame = Mathf.Clamp(endFrame, 0, clipFrames);
+            if (endFrame <= 0)
+            {
+                Array.Clear(dest, 0, dest.Length);
+                return 0;
+            }
+
+            int framesToRead = Mathf.Min(endFrame, maxFrames, dest.Length);
+            int startFrame = 0;
+            if (endFrame > maxFrames)
+            {
+                framesToRead = Mathf.Min(maxFrames, dest.Length);
+                startFrame = endFrame - framesToRead;
+            }
+
+            var interleaved = new float[clipFrames * channels];
+            if (!clip.GetData(interleaved, 0))
+            {
+                Array.Clear(dest, 0, dest.Length);
+                return 0;
+            }
+
+            for (int i = 0; i < framesToRead; i++)
+            {
+                int frameIndex = startFrame + i;
+                if (frameIndex >= clipFrames) break;
+                int baseIdx = frameIndex * channels;
+                if (channels == 1)
+                {
+                    dest[i] = interleaved[baseIdx];
+                    continue;
+                }
+
+                float sum = 0f;
+                for (int c = 0; c < channels; c++)
+                    sum += interleaved[baseIdx + c];
+                dest[i] = sum / channels;
+            }
+
+            for (int i = framesToRead; i < dest.Length; i++)
+                dest[i] = 0f;
+
+            return framesToRead;
+        }
+
+        private static void ResampleInPlace(float[] samples, int sourceLength, int targetLength)
+        {
+            if (samples == null || sourceLength <= 0 || targetLength <= 0 || sourceLength == targetLength)
+                return;
+
+            var temp = new float[sourceLength];
+            Array.Copy(samples, temp, sourceLength);
+            for (int i = 0; i < targetLength; i++)
+            {
+                float srcIndex = (float)i * (sourceLength - 1) / (targetLength - 1);
+                int i0 = (int)srcIndex;
+                int i1 = Mathf.Min(i0 + 1, sourceLength - 1);
+                float t = srcIndex - i0;
+                samples[i] = (1f - t) * temp[i0] + t * temp[i1];
+            }
+        }
+
+#if UNITY_EDITOR
+        private static void LogEditorMicrophoneDevices(string selected, int sampleRate)
+        {
+            var devices = Microphone.devices;
+            bool auth = Application.HasUserAuthorization(UserAuthorization.Microphone);
+            Microphone.GetDeviceCaps(selected, out int minHz, out int maxHz);
+            SafeLogger.Log(
+                "[Audio] Editor mic: selected=\"" + selected + "\" rate=" + sampleRate +
+                " auth=" + auth +
+                " caps=" + minHz + ".." + maxHz +
+                " devices=[" + string.Join(", ", devices) + "]");
+        }
+
+        private float ComputeEditorLivePeak()
+        {
+            if (_recordingClip == null || string.IsNullOrEmpty(_device)
+                || !Microphone.IsRecording(_device))
+                return -1f;
+
+            int pos = Microphone.GetPosition(_device);
+            if (pos <= 0) return 0f;
+
+            int channels = Mathf.Max(1, _recordingClip.channels);
+            int clipFrames = _recordingClip.samples;
+            var interleaved = new float[clipFrames * channels];
+            if (!_recordingClip.GetData(interleaved, 0))
+                return 0f;
+
+            int framesToScan = Mathf.Min(pos, 8000);
+            float peak = 0f;
+            for (int i = 0; i < framesToScan; i++)
+            {
+                int baseIdx = i * channels;
+                float v = Mathf.Abs(interleaved[baseIdx]);
+                if (v > peak) peak = v;
+            }
+
+            return peak;
+        }
+
+        private static void LogEditorCaptureStats(AudioClip clip, int endFrame, int capturedFrames, float peak)
+        {
+            float clipPeak = 0f;
+            if (clip != null)
+            {
+                int ch = Mathf.Max(1, clip.channels);
+                var all = new float[clip.samples * ch];
+                if (clip.GetData(all, 0))
+                    clipPeak = ComputePeak(all);
+            }
+
+            SafeLogger.Log(
+                "[Audio] Editor capture: endFrame=" + endFrame +
+                " capturedFrames=" + capturedFrames +
+                " peak=" + peak.ToString("F4") +
+                " clipPeakAll=" + clipPeak.ToString("F4") +
+                (clip != null
+                    ? " clipSamples=" + clip.samples + " clipHz=" + clip.frequency
+                    : ""));
+        }
+
+        private static void ReplaceWithEditorSyntheticIfSilent(float[] samples)
+        {
+            if (ComputePeak(samples) >= 0.002f) return;
+            bool authApi = Application.HasUserAuthorization(UserAuthorization.Microphone);
+            SafeLogger.Warn(
+                "[Audio] Editor: captured silence — replacing with test tone (440Hz). authApi=" + authApi +
+                ". 設定で Unity が ON でも無音のとき: Geidai → Audio でマイク番号変更、Zoom/Teams 終了、Hub からプロジェクトを開き直し。");
+            FillEditorSyntheticTone(samples, AudioBuffer.DurationSeconds);
+        }
+
+        private static float ComputePeak(float[] samples)
+        {
+            if (samples == null || samples.Length == 0) return 0f;
+            float peak = 0f;
+            for (int i = 0; i < samples.Length; i++)
+            {
+                float a = Mathf.Abs(samples[i]);
+                if (a > peak) peak = a;
+            }
+            return peak;
+        }
+
+        private static void FillEditorSyntheticTone(float[] samples, float durationSeconds)
+        {
+            if (samples == null || samples.Length == 0) return;
+            const float frequencyHz = 440f;
+            const float amplitude = 0.25f;
+            int count = Mathf.Min(
+                samples.Length,
+                Mathf.RoundToInt(durationSeconds * AudioBuffer.SampleRate));
+            for (int i = 0; i < samples.Length; i++)
+                samples[i] = 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)AudioBuffer.SampleRate;
+                samples[i] = amplitude * Mathf.Sin(2f * Mathf.PI * frequencyHz * t);
+            }
+        }
+#endif
     }
 }

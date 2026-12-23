@@ -70,6 +70,30 @@ namespace Geidai.Library
             }
         }
 
+        public void ApplyPortraitLabelLayout()
+        {
+            if (nameLabel != null)
+            {
+                nameLabel.horizontalOverflow = HorizontalWrapMode.Wrap;
+                nameLabel.verticalOverflow = VerticalWrapMode.Truncate;
+                nameLabel.lineSpacing = 1.05f;
+                GeidaiUiTextChrome.ApplyFieldLabel(nameLabel);
+                nameLabel.fontSize = Mathf.Min(nameLabel.fontSize, 26);
+            }
+
+            if (numberLabel != null)
+            {
+                numberLabel.fontSize = 20;
+                var rt = numberLabel.rectTransform;
+                if (rt != null)
+                {
+                    rt.anchorMin = new Vector2(0f, 1f);
+                    rt.anchorMax = new Vector2(0.35f, 1f);
+                    rt.pivot = new Vector2(0f, 1f);
+                }
+            }
+        }
+
         private void OnSelectClicked() => _onSelect?.Invoke(_item);
     }
 }
