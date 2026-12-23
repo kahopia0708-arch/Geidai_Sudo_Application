@@ -56,8 +56,21 @@ namespace Geidai.Library
         {
             EnsureWired();
             ApplyTheme();
+            ApplyPortraitPhase1Layout();
             StopPlayback();
             Reload();
+        }
+
+        private void ApplyPortraitPhase1Layout()
+        {
+            var scroll = listView != null ? listView.GetComponentInParent<ScrollRect>() : null;
+            GeidaiLibraryUiPhase1.ApplyPortraitListLayout(listView, scroll);
+
+            if (detailPanel != null)
+                GeidaiLibraryUiPhase1.ApplyDetailPanelPortrait(detailPanel.transform as RectTransform);
+
+            var listHost = scroll != null ? scroll.transform as RectTransform : null;
+            GeidaiLibraryUiPhase1.ApplyListRegionPortrait(listHost);
         }
 
         protected override void Update()

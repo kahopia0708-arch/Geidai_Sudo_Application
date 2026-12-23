@@ -80,6 +80,10 @@ namespace Geidai.Game3
         {
             EnsureWired();
             EnsureInstrumentShadows();
+            GeidaiGameUiPhase1.ApplyBackLabels(UiContentRoot);
+            if (difficultySelectPanel != null)
+                GeidaiGame3DifficultyUi.Apply(difficultySelectPanel.transform);
+            GeidaiGameUiPhase1.HideStrayBottomBands(UiContentRoot);
 
             difficultySelectPanel.SetActive(true);
             gamePanel.SetActive(false);

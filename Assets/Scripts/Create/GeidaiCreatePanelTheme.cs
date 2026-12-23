@@ -75,6 +75,8 @@ namespace Geidai.Create
                 if (text.transform.GetComponentInParent<Button>(true) != null) continue;
                 if (IsDropdownTemplateText(text)) continue;
 
+                ReplaceDeveloperOnlyCopy(text);
+
                 if (IsSectionHeading(text))
                     GeidaiUiTextChrome.ApplySectionHeading(text);
                 else if (text.fontSize >= HomeUiTheme.Body || text.gameObject.name == "PitchValue")
@@ -87,6 +89,15 @@ namespace Geidai.Create
                 StyleDropdownAsPill(dropdown);
 
             GeidaiUiControlTheme.ApplyAllUnder(form);
+        }
+
+        private static void ReplaceDeveloperOnlyCopy(Text text)
+        {
+            if (text == null || string.IsNullOrEmpty(text.text)) return;
+            if (text.text.Contains("ON=A") || text.text.Contains("OFF=B"))
+                text.text = "A と B の どちらを ちょうせいする？";
+            if (text.text.Contains("A を ちょうせい") || text.text == "A を ちょうせい")
+                text.text = "A を ちょうせいする";
         }
 
         private static bool IsSectionHeading(Text text)

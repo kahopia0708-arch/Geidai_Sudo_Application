@@ -89,6 +89,8 @@ namespace Geidai.Game2
         {
             _lastScreenSize = new Vector2Int(Screen.width, Screen.height);
             EnsureWired();
+            GeidaiGameUiPhase1.ApplyBackLabels(UiContentRoot);
+            GeidaiGameUiPhase1.HideStrayBottomBands(UiContentRoot);
             _hasStartedOnce = false;
             _phase = Phase.Setup;
             _selectedPairCount = config != null ? config.PairCount : 4;

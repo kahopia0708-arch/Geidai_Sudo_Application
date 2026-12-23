@@ -68,6 +68,7 @@ namespace Geidai.Foundation
 
             ApplyMarchExpoHomeChrome();
             ApplyChromeSprites();
+            ApplyPortraitHomeMenuLayout();
             BuildMenu();
             if (ShouldHideProfileForExhibition())
                 HideAllProfileBadges();
@@ -222,6 +223,8 @@ namespace Geidai.Foundation
 
             menuContainer.gameObject.SetActive(true);
             ClearMenuChildren();
+            var pill = HomeUiImageUtil.ResolvePillSprite(iconCatalog);
+            int built = 0;
 
             foreach (var item in activeConfig.VisibleSorted())
             {
@@ -236,7 +239,7 @@ namespace Geidai.Foundation
                 var view = button.GetComponent<HomeMenuButtonView>();
                 if (view != null)
                 {
-                    view.ApplyChrome(HomeUiImageUtil.ResolvePillSprite(iconCatalog));
+                    view.ApplyModuleCard(item.moduleId, pill);
                     view.Apply(item.label, iconCatalog != null ? iconCatalog.Resolve(item.iconKey) : null);
                 }
                 else
@@ -250,7 +253,23 @@ namespace Geidai.Foundation
                     var captured = item.moduleId;
                     button.onClick.AddListener(() => Navigate(captured));
                 }
+
+                built++;
             }
+
+            if (built > 0 && menuContainer is RectTransform menuRt)
+            {
+                LayoutRebuilder.ForceRebuildLayoutImmediate(menuRt);
+                GeidaiHomePortraitMenuLayout.ApplyGrid(menuRt, built);
+            }
+        }
+
+        private void ApplyPortraitHomeMenuLayout()
+        {
+            if (menuContainer is not RectTransform menuRt) return;
+            GeidaiHomePortraitMenuLayout.ConfigureMenuRegion(
+                menuRt,
+                reserveTopForMarchBanner: MarchExpoFlow.IsEnabled && _marchBanner != null);
         }
 
         private HomeMenuConfig ResolveMenuConfig()

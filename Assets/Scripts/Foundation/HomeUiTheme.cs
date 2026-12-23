@@ -7,15 +7,28 @@ namespace Geidai.Foundation
     /// </summary>
     public static class HomeUiTheme
     {
-        public static readonly Color Background = new Color(0.478f, 0.580f, 0.722f, 1f);
-        public static readonly Color MenuText = new Color(0.22f, 0.32f, 0.45f, 1f);
+        /// <summary>UI改善指示ターゲット #8CC7F0。</summary>
+        public static readonly Color Background = new Color(0.549f, 0.780f, 0.941f, 1f);
+
+        /// <summary>UI改善指示ターゲット #2B2A4C。</summary>
+        public static readonly Color MenuText = new Color(0.169f, 0.165f, 0.298f, 1f);
         public static readonly Color FieldLabelOnBackground = new Color(1f, 1f, 1f, 0.92f);
         public static readonly Color TitleOnBackground = Color.white;
         public static readonly Color InputFill = Color.white;
         public static readonly Color PanelFill = Color.white;
 
-        /// <summary>主要アクション（ステージであそぶ／おとあそび等）。</summary>
-        public static readonly Color PrimaryActionFill = new Color(0.42f, 0.62f, 0.82f, 1f);
+        /// <summary>主要アクション #FFD447。</summary>
+        public static readonly Color PrimaryActionFill = new Color(1f, 0.831f, 0.278f, 1f);
+
+        /// <summary>もどるボタン #2E7D5B。</summary>
+        public static readonly Color BackActionFill = new Color(0.180f, 0.490f, 0.357f, 1f);
+
+        /// <summary>ホームカード分類（ろくおん / づくり / あそび / ずかん）。</summary>
+        public static readonly Color HomeCardRec = new Color(1f, 0.761f, 0.659f, 1f);
+        public static readonly Color HomeCardCreate = new Color(0.851f, 0.816f, 0.961f, 1f);
+        public static readonly Color HomeCardPlay = new Color(1f, 0.831f, 0.278f, 1f);
+        public static readonly Color HomeCardLibrary = new Color(0.749f, 0.910f, 0.784f, 1f);
+        public static readonly Color HomeCardDefault = Color.white;
 
         /// <summary>画面上部タイトル（せってい / おとあそび 等）。</summary>
         public const int ScreenTitle = 52;

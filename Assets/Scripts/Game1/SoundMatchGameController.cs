@@ -124,6 +124,8 @@ namespace Geidai.Game1
         protected override void OnShow()
         {
             EnsureWired();
+            GeidaiGameUiPhase1.ApplyBackLabels(UiContentRoot);
+            GeidaiGameUiPhase1.HideStrayBottomBands(UiContentRoot);
             var bootstrap = GetComponent<SoundMatchStoryboardUiBootstrap>();
             if (bootstrap != null)
                 bootstrap.EnsureStoryboardBuilt();
